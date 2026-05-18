@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>—</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #060608;
+  --surface: #0d0d10;
+  --surface2: #12121a;
+  --surface3: #1a1a24;
+  --border: #1e1e2e;
+  --border2: #2a2a3e;
+  --text: #c8c8d4;
+  --text-dim: #565668;
+  --text-bright: #eeeef4;
+  --green: #00e87a;
+  --green-dim: #00a855;
+  --red: #ff3b5c;
+  --red-dim: #c0283e;
+  --blue: #4d9fff;
+  --blue-dim: #2266cc;
+  --yellow: #ffcc00;
+  --purple: #9b6dff;
+  --accent: #00e87a;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+.mono { font-family: 'JetBrains Mono', monospace; }
+
+/* ===== HEADER ===== */
+header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 24px;
+  height: 56px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  z-index: 10;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: var(--text-bright);
+  text-transform: uppercase;
+}
+.logo-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; box-shadow: 0 0 8px var(--green); }
+  50% { opacity: 0.5; box-shadow: 0 0 2px var(--green); }
+}
+.header-divider { width: 1px; height: 28px; background: var(--border2); }
+.header-status {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace;
+}
+.status-indicator {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green); box-shadow: 0 0 6px var(--green);
+}
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+
+/* ===== GPU METER ===== */
+.gpu-meter {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 8px 14px;
+}
+.gpu-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--text-dim); text-transform: uppercase; }
+.gpu-gauge-wrap { position: relative; width: 40px; height: 40px; }
+.gpu-gauge-wrap canvas { position: absolute; top: 0; left: 0; }
+.gpu-pct {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500;
+  color: var(--text-bright); line-height: 1;
+}
+.gpu-bars {
+  display: flex; gap: 2px; align-items: flex-end; height: 24px;
+}
+.gpu-bar {
+  width: 3px; border-radius: 1px;
+  background: var(--green);
+  transition: height 0.15s ease, background 0.3s;
+}
+.gpu-info { display: flex; flex-direction: column; gap: 2px; }
+.gpu-val {
+  font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500;
+  color: var(--green); transition: color 0.3s;
+}
+.gpu-sub { font-size: 9px; color: var(--text-dim); }
+
+/* ===== LAYOUT ===== */
+.app-body {
+  flex: 1; display: flex; overflow: hidden;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden;
+}
+.sidebar::-webkit-scrollbar { width: 3px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border2); }
+.sidebar-section { padding: 16px 16px 8px; }
+.sidebar-title {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+  color: var(--text-dim); text-transform: uppercase; margin-bottom: 12px;
+}
+.market-category { margin-bottom: 8px; }
+.category-label {
+  font-size: 10px; color: var(--text-dim); letter-spacing: 0.08em;
+  padding: 4px 8px; text-transform: uppercase;
+}
+.market-btn {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 6px; border: 1px solid transparent;
+  background: transparent; cursor: pointer; color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 12px;
+  transition: all 0.15s; text-align: left; margin-bottom: 2px;
+}
+.market-btn:hover { background: var(--surface3); border-color: var(--border2); }
+.market-btn.selected-a { background: rgba(0,232,122,0.08); border-color: rgba(0,232,122,0.3); color: var(--green); }
+.market-btn.selected-b { background: rgba(77,159,255,0.08); border-color: rgba(77,159,255,0.3); color: var(--blue); }
+.market-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.market-name { font-weight: 500; flex: 1; }
+.market-badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 9px;
+  padding: 1px 5px; border-radius: 3px; background: var(--surface3);
+  color: var(--text-dim);
+}
+.market-btn.selected-a .market-badge { background: rgba(0,232,122,0.15); color: var(--green); }
+.market-btn.selected-b .market-badge { background: rgba(77,159,255,0.15); color: var(--blue); }
+.sidebar-legend {
+  padding: 12px 16px; border-top: 1px solid var(--border); margin-top: auto;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.legend-dot { width: 10px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+
+/* ===== MAIN ===== */
+.main {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  min-width: 0;
+}
+
+/* ===== CHART AREA ===== */
+.chart-area {
+  flex: 1; display: flex; flex-direction: column;
+  padding: 16px; gap: 12px; overflow: hidden; min-height: 0;
+}
+.chart-header {
+  display: flex; align-items: center; gap: 16px; flex-shrink: 0;
+}
+.market-display { display: flex; align-items: center; gap: 12px; }
+.mkt-name { font-size: 20px; font-weight: 600; }
+.mkt-price {
+  font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500;
+}
+.mkt-change {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  padding: 2px 8px; border-radius: 4px;
+}
+.mkt-change.pos { background: rgba(0,232,122,0.15); color: var(--green); }
+.mkt-change.neg { background: rgba(255,59,92,0.15); color: var(--red); }
+.chart-vs { font-size: 12px; color: var(--text-dim); padding: 0 4px; }
+.chart-controls {
+  margin-left: auto; display: flex; gap: 4px;
+}
+.ctrl-btn {
+  padding: 4px 10px; border-radius: 4px; border: 1px solid var(--border2);
+  background: transparent; color: var(--text-dim); font-size: 11px; font-family: 'DM Sans', sans-serif;
+  cursor: pointer; transition: all 0.15s;
+}
+.ctrl-btn:hover { background: var(--surface3); color: var(--text); }
+.ctrl-btn.active { background: var(--surface3); border-color: var(--green); color: var(--green); }
+
+.charts-grid {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto; gap: 10px; min-height: 0;
+}
+.chart-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px; display: flex; flex-direction: column; min-height: 0;
+}
+.chart-card.full-width { grid-column: 1 / -1; }
+.chart-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px; flex-shrink: 0;
+}
+.chart-card-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--text-dim); text-transform: uppercase; }
+.chart-card-badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 2px 6px;
+  border-radius: 3px; background: var(--surface3);
+}
+.chart-wrap { flex: 1; position: relative; min-height: 0; }
+.chart-wrap canvas { position: absolute !important; top: 0; left: 0; width: 100% !important; height: 100% !important; }
+
+/* ===== METRICS BAR ===== */
+.metrics-bar {
+  display: flex; gap: 0; border-top: 1px solid var(--border);
+  flex-shrink: 0; background: var(--surface);
+}
+.metric {
+  flex: 1; padding: 10px 16px; border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.metric:last-child { border-right: none; }
+.metric-label { font-size: 10px; color: var(--text-dim); letter-spacing: 0.08em; text-transform: uppercase; }
+.metric-val {
+  font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500;
+  color: var(--text-bright);
+}
+.metric-val.green { color: var(--green); }
+.metric-val.red { color: var(--red); }
+.metric-val.yellow { color: var(--yellow); }
+.metric-sub { font-size: 10px; color: var(--text-dim); }
+
+/* ===== ANALYSIS PANEL ===== */
+.analysis-panel {
+  height: 258px; flex-shrink: 0; border-top: 1px solid var(--border);
+  display: flex; overflow: hidden; background: var(--surface);
+}
+.analysis-col {
+  flex: 1; border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.analysis-col:last-child { border-right: none; }
+.analysis-col-header {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.analysis-col-icon { font-size: 12px; }
+.analysis-col-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.analysis-col-title.red { color: var(--red); }
+.analysis-col-title.green { color: var(--green); }
+.analysis-col-title.blue { color: var(--blue); }
+.analysis-col-count {
+  margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  padding: 1px 6px; border-radius: 3px;
+}
+.col-red .analysis-col-count { background: rgba(255,59,92,0.15); color: var(--red); }
+.col-green .analysis-col-count { background: rgba(0,232,122,0.15); color: var(--green); }
+.col-blue .analysis-col-count { background: rgba(77,159,255,0.15); color: var(--blue); }
+.analysis-feed { flex: 1; overflow-y: auto; padding: 6px 0; }
+.analysis-feed::-webkit-scrollbar { width: 2px; }
+.analysis-feed::-webkit-scrollbar-thumb { background: var(--border2); }
+.finding {
+  padding: 7px 14px; display: flex; gap: 10px; align-items: flex-start;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+.finding-dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.finding-text { font-size: 11px; line-height: 1.5; color: var(--text); }
+.finding-mkt { font-weight: 600; }
+.finding-time {
+  margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 9px;
+  color: var(--text-dim); flex-shrink: 0; margin-top: 1px;
+}
+
+/* ===== STATUS BAR ===== */
+.statusbar {
+  height: 26px; display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; border-top: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.status-op {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: var(--text-dim); display: flex; align-items: center; gap: 6px;
+}
+.status-op::before {
+  content: ''; display: inline-block; width: 4px; height: 4px;
+  border-radius: 50%; background: var(--green); box-shadow: 0 0 4px var(--green);
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+.status-right { margin-left: auto; display: flex; gap: 16px; }
+.status-item {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dim);
+  display: flex; gap: 4px; align-items: center;
+}
+.status-item span { color: var(--text); }
+
+/* ===== CORRELATION BADGE ===== */
+.corr-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 3px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+}
+.corr-high { background: rgba(255,59,92,0.15); color: var(--red); }
+.corr-med { background: rgba(255,204,0,0.15); color: var(--yellow); }
+.corr-low { background: rgba(0,232,122,0.15); color: var(--green); }
+
+/* Scrollbar global */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* RSI zones */
+.rsi-label { font-size: 9px; font-family: 'JetBrains Mono', monospace; }
+
+.gpu-trend {
+  display: flex; gap: 2px; align-items: flex-end;
+  height: 20px; width: 48px;
+}
+.gpu-trend-bar { flex: 1; border-radius: 1px; background: var(--green); opacity: 0.7; transition: height 0.2s; }
+
+/* ===== ANALYSIS TABS ===== */
+.analysis-tabs {
+  display: flex; flex-shrink: 0; border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.analysis-tab {
+  padding: 9px 18px; font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-dim); cursor: pointer;
+  border-bottom: 2px solid transparent; transition: all 0.15s; user-select: none;
+  white-space: nowrap;
+}
+.analysis-tab:hover { color: var(--text); background: rgba(255,255,255,0.02); }
+.analysis-tab.active { color: var(--text-bright); border-bottom-color: var(--green); }
+.analysis-tab-content { display: none; flex: 1; overflow: hidden; min-height: 0; }
+.analysis-tab-content.active { display: flex; }
+
+/* ===== FUNDAMENTAL / TECHNICAL SPLIT ===== */
+.analysis-split {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+  overflow: hidden; min-height: 0;
+}
+.analysis-split-col {
+  display: flex; flex-direction: column; overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+.analysis-split-col:last-child { border-right: none; }
+.split-col-header {
+  display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+  background: var(--surface2);
+}
+.split-col-title { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.split-col-body { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+.split-col-body::-webkit-scrollbar { width: 2px; }
+
+.mcard {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 6px 9px; background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 5px; gap: 8px;
+}
+.mcard-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mcard-label { font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.mcard-note { font-size: 9px; color: var(--text-dim); line-height: 1.3; }
+.mcard-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+.mcard-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: var(--text-bright); }
+.mcard-val.g { color: var(--green); }
+.mcard-val.r { color: var(--red); }
+.mcard-val.y { color: var(--yellow); }
+.mcard-signal {
+  font-size: 8px; font-weight: 600; letter-spacing: 0.05em; padding: 1px 5px;
+  border-radius: 2px; text-transform: uppercase;
+}
+.sig-buy  { background: rgba(0,232,122,0.15); color: var(--green); }
+.sig-sell { background: rgba(255,59,92,0.15); color: var(--red); }
+.sig-neut { background: rgba(255,204,0,0.15); color: var(--yellow); }
+.sig-bull { background: rgba(0,232,122,0.12); color: var(--green); }
+.sig-bear { background: rgba(255,59,92,0.12); color: var(--red); }
+
+.split-col-score {
+  margin: 0 8px 6px; padding: 8px 10px;
+  border-radius: 6px; border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.score-label { font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+.score-val { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 600; }
+.score-bar-wrap { flex: 1; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 10px; }
+.score-bar { height: 4px; border-radius: 2px; transition: width 0.5s ease; }
+
+/* ===== QUANTITATIVE ===== */
+.quant-panel {
+  flex: 1; display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 8px; padding: 10px; overflow-y: auto; align-content: start;
+}
+.quant-panel::-webkit-scrollbar { width: 2px; }
+.qcard {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 7px;
+  padding: 10px 11px; display: flex; flex-direction: column; gap: 5px;
+}
+.qcard-label { font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+.qcard-vals { display: flex; align-items: baseline; gap: 6px; }
+.qcard-a { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500; color: var(--green); }
+.qcard-b { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: var(--blue); }
+.qcard-sep { font-size: 10px; color: var(--border2); }
+.qcard-desc { font-size: 9px; color: var(--text-dim); line-height: 1.4; }
+.qcard-bar { height: 3px; border-radius: 2px; background: var(--border2); margin-top: 2px; }
+.qcard-bar-fill { height: 3px; border-radius: 2px; transition: width 0.5s; }
+.qcard-winner {
+  font-size: 8px; font-weight: 600; letter-spacing: 0.05em;
+  padding: 1px 5px; border-radius: 2px; align-self: flex-start;
+}
+
+/* ===== SEARCH BAR ===== */
+.search-bar {
+  padding: 12px 14px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.search-label {
+  font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-dim); margin-bottom: 6px; display: block;
+}
+.search-row { display: flex; gap: 5px; }
+.search-input {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 5px; padding: 6px 9px; font-family: 'DM Sans', sans-serif;
+  font-size: 12px; color: var(--text-bright); outline: none; transition: border-color 0.15s;
+  text-transform: uppercase;
+}
+.search-input:focus { border-color: var(--green); }
+.search-input::placeholder { color: var(--text-dim); text-transform: none; }
+.search-btn {
+  background: var(--surface3); border: 1px solid var(--border2); border-radius: 5px;
+  padding: 6px 11px; color: var(--text); font-size: 11px; cursor: pointer;
+  transition: all 0.15s; font-family: 'DM Sans', sans-serif; white-space: nowrap;
+}
+.search-btn:hover { background: var(--green); color: var(--bg); border-color: var(--green); }
+.search-hint { font-size: 9px; color: var(--text-dim); margin-top: 5px; line-height: 1.4; }
+.search-error { font-size: 9px; color: var(--red); margin-top: 4px; display: none; }
+.custom-market-btn { border-left: 3px solid transparent; }
+
+/* ===== INDICATOR CHARTS ===== */
+.indic-grid {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+  overflow-y: auto; min-height: 0;
+}
+.indic-grid::-webkit-scrollbar { width: 2px; }
+.indic-cell {
+  border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  padding: 7px 8px; display: flex; flex-direction: column; min-height: 86px;
+}
+.indic-cell:nth-child(even) { border-right: none; }
+.indic-cell-header {
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; margin-bottom: 4px;
+}
+.indic-cell-title {
+  font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim);
+}
+.indic-cell-val {
+  font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-dim);
+}
+.indic-chart-wrap { flex: 1; position: relative; min-height: 0; }
+.indic-chart-wrap canvas { position: absolute !important; top:0; left:0; width:100%!important; height:100%!important; }
+
+/* ===== INSIGHT PANEL ===== */
+.insight-panel {
+  width: 210px; flex-shrink: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.insight-panel-header {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.insight-panel-title {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text-dim);
+}
+.insight-panel-sub {
+  font-size: 10px; color: var(--text-dim); margin-top: 2px;
+  line-height: 1.4;
+}
+.insight-section {
+  flex: 1; display: flex; flex-direction: column;
+  border-bottom: 1px solid var(--border); overflow: hidden; min-height: 0;
+}
+.insight-section:last-child { border-bottom: none; }
+.insight-section-label {
+  font-size: 9px; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-dim);
+  padding: 9px 14px 6px; flex-shrink: 0;
+}
+.insight-body {
+  flex: 1; overflow-y: auto; padding: 0 14px 10px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.insight-body::-webkit-scrollbar { width: 2px; }
+.insight-body::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.interp-item { display: flex; flex-direction: column; gap: 4px; }
+.interp-trigger {
+  font-size: 11px; font-weight: 600; color: var(--text-bright);
+  line-height: 1.3;
+}
+.interp-trigger.red { color: var(--red); }
+.interp-trigger.green { color: var(--green); }
+.interp-trigger.yellow { color: var(--yellow); }
+.interp-text {
+  font-size: 11px; color: var(--text-dim); line-height: 1.55;
+}
+
+.action-item {
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.action-arrow {
+  font-size: 11px; color: var(--green);
+  flex-shrink: 0; margin-top: 1px; line-height: 1.55;
+}
+.action-arrow.red { color: var(--red); }
+.action-arrow.yellow { color: var(--yellow); }
+.action-text {
+  font-size: 11px; color: var(--text); line-height: 1.55;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+  </div>
+  <div class="header-divider"></div>
+  <div class="header-status">
+    <div class="status-indicator"></div>
+    <span id="hdr-op">Initializing analysis engine...</span>
+  </div>
+  <div class="header-right">
+    <div class="gpu-meter">
+      <div>
+        <div class="gpu-label">GPU Compute</div>
+        <div style="margin-top:4px;display:flex;align-items:center;gap:8px;">
+          <div class="gpu-val mono" id="gpu-pct">0%</div>
+          <div class="gpu-trend" id="gpu-trend"></div>
+        </div>
+      </div>
+      <div>
+        <div class="gpu-gauge-wrap" style="width:52px;height:52px;">
+          <canvas id="gpu-canvas" width="52" height="52"></canvas>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;min-width:80px;">
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;">Load</div>
+          <div class="gpu-bars" id="gpu-bars"></div>
+        </div>
+        <div style="font-size:9px;color:var(--text-dim);" id="gpu-mode">IDLE SCAN</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- SEARCH -->
+    <div class="search-bar">
+      <span class="search-label">Search any symbol</span>
+      <div class="search-row">
+        <input class="search-input" id="search-input" type="text" placeholder="e.g. AMZN, GOOG…" maxlength="10" />
+        <button class="search-btn" id="search-btn">Compare</button>
+      </div>
+      <div class="search-hint">Stocks · Crypto · Any ticker</div>
+      <div class="search-error" id="search-error">Enter a valid symbol</div>
+    </div>
+
+    <!-- CUSTOM MARKETS (populated by search) -->
+    <div id="custom-markets-section" style="display:none;">
+      <div style="padding:8px 16px 2px;">
+        <div class="category-label" style="padding:0;margin-bottom:4px;">Custom</div>
+        <div id="custom-market-list"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">Select Markets</div>
+      <div style="font-size:10px;color:var(--text-dim);margin-bottom:10px;line-height:1.5;">
+        Pick <span style="color:var(--green);font-weight:600;">A</span> and <span style="color:var(--blue);font-weight:600;">B</span> to compare
+      </div>
+
+      <div class="market-category">
+        <div class="category-label">Crypto</div>
+        <button class="market-btn" data-id="BTC">
+          <div class="market-dot" style="background:#f7931a"></div>
+          <span class="market-name">Bitcoin</span>
+          <span class="market-badge">BTC</span>
+        </button>
+        <button class="market-btn" data-id="ETH">
+          <div class="market-dot" style="background:#627eea"></div>
+          <span class="market-name">Ethereum</span>
+          <span class="market-badge">ETH</span>
+        </button>
+        <button class="market-btn" data-id="SOL">
+          <div class="market-dot" style="background:#9945ff"></div>
+          <span class="market-name">Solana</span>
+          <span class="market-badge">SOL</span>
+        </button>
+      </div>
+
+      <div class="market-category">
+        <div class="category-label">Stocks</div>
+        <button class="market-btn" data-id="NVDA">
+          <div class="market-dot" style="background:#76b900"></div>
+          <span class="market-name">NVIDIA</span>
+          <span class="market-badge">NVDA</span>
+        </button>
+        <button class="market-btn" data-id="AAPL">
+          <div class="market-dot" style="background:#a3aaae"></div>
+          <span class="market-name">Apple</span>
+          <span class="market-badge">AAPL</span>
+        </button>
+        <button class="market-btn" data-id="TSLA">
+          <div class="market-dot" style="background:#cc0000"></div>
+          <span class="market-name">Tesla</span>
+          <span class="market-badge">TSLA</span>
+        </button>
+      </div>
+
+      <div class="market-category">
+        <div class="category-label">Commodities</div>
+        <button class="market-btn" data-id="GOLD">
+          <div class="market-dot" style="background:#ffd700"></div>
+          <span class="market-name">Gold</span>
+          <span class="market-badge">XAU</span>
+        </button>
+        <button class="market-btn" data-id="OIL">
+          <div class="market-dot" style="background:#cd853f"></div>
+          <span class="market-name">Crude Oil</span>
+          <span class="market-badge">WTI</span>
+        </button>
+      </div>
+
+      <div class="market-category">
+        <div class="category-label">Indices</div>
+        <button class="market-btn" data-id="SPX">
+          <div class="market-dot" style="background:#00aaff"></div>
+          <span class="market-name">S&P 500</span>
+          <span class="market-badge">SPX</span>
+        </button>
+        <button class="market-btn" data-id="NDX">
+          <div class="market-dot" style="background:#ff6600"></div>
+          <span class="market-name">NASDAQ 100</span>
+          <span class="market-badge">NDX</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-legend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--green);"></div>
+        <span id="leg-a" style="font-size:11px;">Market A</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--blue);"></div>
+        <span id="leg-b" style="font-size:11px;">Market B</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- CHART AREA -->
+    <div class="chart-area">
+      <div class="chart-header">
+        <div class="market-display" id="mkt-display-a">
+          <div class="mkt-name" id="mkt-name-a" style="color:var(--green);">BTC</div>
+          <div class="mkt-price mono" id="mkt-price-a">$65,000</div>
+          <div class="mkt-change pos" id="mkt-chg-a">+2.4%</div>
+        </div>
+        <div class="chart-vs">vs</div>
+        <div class="market-display" id="mkt-display-b">
+          <div class="mkt-name" id="mkt-name-b" style="color:var(--blue);">ETH</div>
+          <div class="mkt-price mono" id="mkt-price-b">$3,200</div>
+          <div class="mkt-change pos" id="mkt-chg-b">+1.8%</div>
+        </div>
+        <div class="chart-controls">
+          <button class="ctrl-btn active" data-range="1D">1D</button>
+          <button class="ctrl-btn" data-range="1W">1W</button>
+          <button class="ctrl-btn" data-range="1M">1M</button>
+          <button class="ctrl-btn" data-range="3M">3M</button>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">Price Performance (Normalized %)</div>
+            <div class="chart-card-badge" id="badge-corr" style="color:var(--yellow);">Correlation: --</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-price"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">RSI (14)</div>
+            <div class="chart-card-badge" style="color:var(--text-dim);">Momentum Oscillator</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-rsi"></canvas></div>
+        </div>
+        <div class="chart-card full-width">
+          <div class="chart-card-header">
+            <div class="chart-card-title">Volatility (14-period σ)</div>
+            <div class="chart-card-badge" id="badge-vol" style="color:var(--text-dim);">Risk Indicator</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-vol"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METRICS BAR -->
+    <div class="metrics-bar">
+      <div class="metric">
+        <div class="metric-label">24H Change A</div>
+        <div class="metric-val" id="m-chg-a">—</div>
+        <div class="metric-sub" id="m-chg-a-sub">Loading...</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">24H Change B</div>
+        <div class="metric-val" id="m-chg-b">—</div>
+        <div class="metric-sub" id="m-chg-b-sub">Loading...</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">RSI A / B</div>
+        <div class="metric-val" id="m-rsi">—</div>
+        <div class="metric-sub" id="m-rsi-sub">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Volatility A / B</div>
+        <div class="metric-val" id="m-vol">—</div>
+        <div class="metric-sub" id="m-vol-sub">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Correlation</div>
+        <div class="metric-val" id="m-corr">—</div>
+        <div class="metric-sub" id="m-corr-sub">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Trend Signal</div>
+        <div class="metric-val" id="m-trend">—</div>
+        <div class="metric-sub" id="m-trend-sub">—</div>
+      </div>
+    </div>
+
+    <!-- ANALYSIS PANEL -->
+    <div class="analysis-panel" style="flex-direction:column;">
+
+      <!-- Tab bar -->
+      <div class="analysis-tabs">
+        <div class="analysis-tab active" data-tab="intel">⚡ Intel</div>
+        <div class="analysis-tab" data-tab="fundamental">◎ Fundamental</div>
+        <div class="analysis-tab" data-tab="technical">◈ Technical</div>
+        <div class="analysis-tab" data-tab="quantitative">∑ Quant</div>
+        <div class="analysis-tab" data-tab="indicators">⌗ Indicators</div>
+      </div>
+
+      <!-- MARKET INTEL (existing) -->
+      <div class="analysis-tab-content active" id="tab-intel">
+        <div class="analysis-col col-red">
+          <div class="analysis-col-header">
+            <span class="analysis-col-icon">⚠</span>
+            <span class="analysis-col-title red">Flaws Detected</span>
+            <span class="analysis-col-count" id="flaw-count">0</span>
+          </div>
+          <div class="analysis-feed" id="feed-flaws"></div>
+        </div>
+        <div class="analysis-col col-green">
+          <div class="analysis-col-header">
+            <span class="analysis-col-icon">↑</span>
+            <span class="analysis-col-title green">Strengths</span>
+            <span class="analysis-col-count" id="pros-count">0</span>
+          </div>
+          <div class="analysis-feed" id="feed-pros"></div>
+        </div>
+        <div class="analysis-col col-blue">
+          <div class="analysis-col-header">
+            <span class="analysis-col-icon">◈</span>
+            <span class="analysis-col-title blue">Trends & Patterns</span>
+            <span class="analysis-col-count" id="trend-count">0</span>
+          </div>
+          <div class="analysis-feed" id="feed-trends"></div>
+        </div>
+      </div>
+
+      <!-- FUNDAMENTAL ANALYSIS -->
+      <div class="analysis-tab-content" id="tab-fundamental">
+        <div class="analysis-split">
+          <div class="analysis-split-col">
+            <div class="split-col-header">
+              <div class="market-dot" id="fund-dot-a" style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;"></div>
+              <span class="split-col-title" id="fund-title-a" style="color:var(--green)">BTC — Fundamental</span>
+            </div>
+            <div class="split-col-score" id="fund-score-a">
+              <span class="score-label">Fundamental Score</span>
+              <div class="score-bar-wrap"><div class="score-bar" id="fund-bar-a" style="width:0%;background:var(--green)"></div></div>
+              <span class="score-val" id="fund-scoreval-a" style="color:var(--green)">—</span>
+            </div>
+            <div class="split-col-body" id="fund-body-a"></div>
+          </div>
+          <div class="analysis-split-col">
+            <div class="split-col-header">
+              <div class="market-dot" id="fund-dot-b" style="width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;"></div>
+              <span class="split-col-title" id="fund-title-b" style="color:var(--blue)">ETH — Fundamental</span>
+            </div>
+            <div class="split-col-score" id="fund-score-b">
+              <span class="score-label">Fundamental Score</span>
+              <div class="score-bar-wrap"><div class="score-bar" id="fund-bar-b" style="width:0%;background:var(--blue)"></div></div>
+              <span class="score-val" id="fund-scoreval-b" style="color:var(--blue)">—</span>
+            </div>
+            <div class="split-col-body" id="fund-body-b"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TECHNICAL ANALYSIS -->
+      <div class="analysis-tab-content" id="tab-technical">
+        <div class="analysis-split">
+          <div class="analysis-split-col">
+            <div class="split-col-header">
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;"></div>
+              <span class="split-col-title" id="tech-title-a" style="color:var(--green)">BTC — Technical</span>
+              <span class="mcard-signal sig-neut" id="tech-signal-a" style="margin-left:auto;">—</span>
+            </div>
+            <div class="split-col-body" id="tech-body-a"></div>
+          </div>
+          <div class="analysis-split-col">
+            <div class="split-col-header">
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;"></div>
+              <span class="split-col-title" id="tech-title-b" style="color:var(--blue)">ETH — Technical</span>
+              <span class="mcard-signal sig-neut" id="tech-signal-b" style="margin-left:auto;">—</span>
+            </div>
+            <div class="split-col-body" id="tech-body-b"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUANTITATIVE ANALYSIS -->
+      <div class="analysis-tab-content" id="tab-quantitative">
+        <div class="quant-panel" id="quant-panel"></div>
+      </div>
+
+      <!-- INDICATORS -->
+      <div class="analysis-tab-content" id="tab-indicators">
+        <div class="indic-grid">
+          <div class="indic-cell">
+            <div class="indic-cell-header">
+              <span class="indic-cell-title">MACD (12,26,9)</span>
+              <span class="indic-cell-val" id="indic-val-macd">—</span>
+            </div>
+            <div class="indic-chart-wrap"><canvas id="indic-macd"></canvas></div>
+          </div>
+          <div class="indic-cell">
+            <div class="indic-cell-header">
+              <span class="indic-cell-title">Stochastic (14,3,3)</span>
+              <span class="indic-cell-val" id="indic-val-stoch">—</span>
+            </div>
+            <div class="indic-chart-wrap"><canvas id="indic-stoch"></canvas></div>
+          </div>
+          <div class="indic-cell">
+            <div class="indic-cell-header">
+              <span class="indic-cell-title">Williams %R (14)</span>
+              <span class="indic-cell-val" id="indic-val-wr">—</span>
+            </div>
+            <div class="indic-chart-wrap"><canvas id="indic-wr"></canvas></div>
+          </div>
+          <div class="indic-cell">
+            <div class="indic-cell-header">
+              <span class="indic-cell-title">ADX — Trend Strength</span>
+              <span class="indic-cell-val" id="indic-val-adx">—</span>
+            </div>
+            <div class="indic-chart-wrap"><canvas id="indic-adx"></canvas></div>
+          </div>
+          <div class="indic-cell">
+            <div class="indic-cell-header">
+              <span class="indic-cell-title">Bollinger Band Width</span>
+              <span class="indic-cell-val" id="indic-val-bbw">—</span>
+            </div>
+            <div class="indic-chart-wrap"><canvas id="indic-bbw"></canvas></div>
+          </div>
+          <div class="indic-cell">
+            <div class="indic-cell-header">
+              <span class="indic-cell-title">Rate of Change (10)</span>
+              <span class="indic-cell-val" id="indic-val-roc">—</span>
+            </div>
+            <div class="indic-chart-wrap"><canvas id="indic-roc"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="statusbar">
+      <div class="status-op" id="status-op">Initializing market data...</div>
+      <div class="status-right">
+        <div class="status-item">COMPUTE <span id="st-compute">—</span></div>
+        <div class="status-item">DATAPOINTS <span id="st-points">—</span></div>
+        <div class="status-item">ALGO <span id="st-algo">—</span></div>
+        <div class="status-item">LATENCY <span id="st-lat">—ms</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- INSIGHT PANEL -->
+  <div class="insight-panel">
+    <div class="insight-panel-header">
+      <div class="insight-panel-title">Plain English</div>
+      <div class="insight-panel-sub">What the analysis actually means</div>
+    </div>
+
+    <div class="insight-section">
+      <div class="insight-section-label">What This Means</div>
+      <div class="insight-body" id="insight-interpretations">
+        <div class="interp-text" style="color:var(--text-dim)">Loading analysis...</div>
+      </div>
+    </div>
+
+    <div class="insight-section">
+      <div class="insight-section-label">Actions to Consider</div>
+      <div class="insight-body" id="insight-actions">
+        <div class="interp-text" style="color:var(--text-dim)">Loading recommendations...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==========================================
+// MARKET DEFINITIONS
+// ==========================================
+const MARKETS = {
+  BTC:  { name:'Bitcoin',     sym:'BTC/USD', cat:'Crypto',    base:65000, vol:0.034, color:'#f7931a', trend: 0.0002 },
+  ETH:  { name:'Ethereum',    sym:'ETH/USD', cat:'Crypto',    base:3200,  vol:0.038, color:'#627eea', trend: 0.00015 },
+  SOL:  { name:'Solana',      sym:'SOL/USD', cat:'Crypto',    base:180,   vol:0.055, color:'#9945ff', trend: 0.0003 },
+  NVDA: { name:'NVIDIA',      sym:'NVDA',    cat:'Stock',     base:875,   vol:0.022, color:'#76b900', trend: 0.0001 },
+  AAPL: { name:'Apple',       sym:'AAPL',    cat:'Stock',     base:195,   vol:0.013, color:'#a3aaae', trend: 0.00005 },
+  TSLA: { name:'Tesla',       sym:'TSLA',    cat:'Stock',     base:175,   vol:0.042, color:'#cc0000', trend:-0.0001 },
+  GOLD: { name:'Gold',        sym:'XAU/USD', cat:'Commodity', base:2340,  vol:0.009, color:'#ffd700', trend: 0.00003 },
+  OIL:  { name:'Crude Oil',   sym:'WTI',     cat:'Commodity', base:78,    vol:0.019, color:'#cd853f', trend:-0.00005 },
+  SPX:  { name:'S&P 500',     sym:'SPX',     cat:'Index',     base:5200,  vol:0.011, color:'#00aaff', trend: 0.00008 },
+  NDX:  { name:'NASDAQ 100',  sym:'NDX',     cat:'Index',     base:18200, vol:0.016, color:'#ff6600', trend: 0.0001 },
+};
+
+// ==========================================
+// DATA GENERATION
+// ==========================================
+const SEED_DATA = {};
+const MAX_POINTS = 400;
+
+function seededRandom(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    return (s >>> 0) / 0xffffffff;
+  };
+}
+
+function generateHistory(id, points) {
+  const m = MARKETS[id];
+  const rng = seededRandom(id.charCodeAt(0) * 1337 + id.charCodeAt(id.length-1) * 42);
+  const prices = [m.base];
+  // Shared market factor (simulates macro correlation)
+  const macroFactor = [];
+  for (let i = 0; i < points; i++) macroFactor.push((rng() - 0.5) * 0.008);
+
+  for (let i = 1; i < points; i++) {
+    const macro = macroFactor[i] * 0.4;
+    const idio = (rng() - 0.5) * m.vol * 2;
+    const trend = m.trend;
+    // Regime change every ~80 bars
+    const regime = Math.sin(i / 80) * 0.002;
+    const ret = trend + macro + idio + regime;
+    prices.push(Math.max(prices[i-1] * (1 + ret), prices[i-1] * 0.5));
+  }
+  return prices;
+}
+
+for (const id in MARKETS) {
+  SEED_DATA[id] = generateHistory(id, MAX_POINTS);
+}
+
+// ==========================================
+// TECHNICAL ANALYSIS
+// ==========================================
+function calcRSI(prices, period = 14) {
+  if (prices.length < period + 1) return prices.map(() => 50);
+  const rsi = new Array(prices.length).fill(50);
+  let avgGain = 0, avgLoss = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = prices[i] - prices[i-1];
+    if (d > 0) avgGain += d; else avgLoss += Math.abs(d);
+  }
+  avgGain /= period; avgLoss /= period;
+  if (avgLoss === 0) { rsi[period] = 100; }
+  else { const rs = avgGain/avgLoss; rsi[period] = 100 - 100/(1+rs); }
+  for (let i = period+1; i < prices.length; i++) {
+    const d = prices[i] - prices[i-1];
+    const gain = d > 0 ? d : 0;
+    const loss = d < 0 ? Math.abs(d) : 0;
+    avgGain = (avgGain * (period-1) + gain) / period;
+    avgLoss = (avgLoss * (period-1) + loss) / period;
+    if (avgLoss === 0) { rsi[i] = 100; }
+    else { const rs = avgGain/avgLoss; rsi[i] = 100 - 100/(1+rs); }
+  }
+  return rsi;
+}
+
+function calcVolatility(prices, period = 14) {
+  const vols = new Array(prices.length).fill(0);
+  for (let i = period; i < prices.length; i++) {
+    const rets = [];
+    for (let j = i-period+1; j <= i; j++) rets.push((prices[j]-prices[j-1])/prices[j-1]);
+    const mean = rets.reduce((a,b)=>a+b,0)/rets.length;
+    const variance = rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length;
+    vols[i] = Math.sqrt(variance) * 100;
+  }
+  return vols;
+}
+
+function calcSMA(prices, period) {
+  return prices.map((_, i) => {
+    if (i < period-1) return null;
+    return prices.slice(i-period+1, i+1).reduce((a,b)=>a+b,0)/period;
+  });
+}
+
+function calcCorrelation(a, b) {
+  const n = Math.min(a.length, b.length);
+  const ax = a.slice(-n), bx = b.slice(-n);
+  const am = ax.reduce((s,v)=>s+v,0)/n;
+  const bm = bx.reduce((s,v)=>s+v,0)/n;
+  let num=0, da=0, db=0;
+  for (let i=0; i<n; i++) {
+    num += (ax[i]-am)*(bx[i]-bm);
+    da  += (ax[i]-am)**2;
+    db  += (bx[i]-bm)**2;
+  }
+  return da*db === 0 ? 0 : num/Math.sqrt(da*db);
+}
+
+function normalizeToPercent(prices) {
+  const base = prices[0];
+  return prices.map(p => ((p - base) / base) * 100);
+}
+
+function detectTrend(prices) {
+  const n = Math.min(prices.length, 30);
+  const recent = prices.slice(-n);
+  const sma20 = recent.slice(-20).reduce((a,b)=>a+b,0)/20;
+  const sma5  = recent.slice(-5).reduce((a,b)=>a+b,0)/5;
+  const cur   = recent[recent.length-1];
+  const rsi   = calcRSI(recent, 7);
+  const lastRsi = rsi[rsi.length-1];
+
+  if (sma5 > sma20 * 1.005 && cur > sma5 && lastRsi > 50) return 'BULLISH';
+  if (sma5 < sma20 * 0.995 && cur < sma5 && lastRsi < 50) return 'BEARISH';
+  return 'NEUTRAL';
+}
+
+// ==========================================
+// STATE
+// ==========================================
+let selectedA = 'BTC', selectedB = 'ETH';
+let currentRange = '1D';
+let chartPrice = null, chartRsi = null, chartVol = null;
+let gpuHistory = [];
+let analysisFindings = { flaws: [], pros: [], trends: [] };
+let tickCount = 0;
+let liveData = {};
+
+// Clone seed data for live updates
+for (const id in MARKETS) {
+  liveData[id] = [...SEED_DATA[id]];
+}
+
+const RANGE_POINTS = { '1D':96, '1W':168, '1M':200, '3M':300 };
+
+function getSlice(id) {
+  const n = RANGE_POINTS[currentRange] || 96;
+  const d = liveData[id];
+  return d.slice(Math.max(0, d.length - n));
+}
+
+// ==========================================
+// GPU SIMULATION
+// ==========================================
+function heavyCompute(n) {
+  // Real matrix multiplication — actually uses compute
+  const a = new Float32Array(n * n), b = new Float32Array(n * n);
+  for (let i=0; i<n*n; i++) { a[i]=Math.random(); b[i]=Math.random(); }
+  let s = 0;
+  for (let i=0; i<n; i++) for (let k=0; k<n; k++) for (let j=0; j<n; j++) s += a[i*n+k]*b[k*n+j];
+  return s;
+}
+
+let gpuUtil = 0;
+let gpuMode = 'IDLE';
+let targetGpu = 20;
+
+function updateGPU() {
+  const start = performance.now();
+  const size = gpuMode === 'ACTIVE' ? 48 : gpuMode === 'SCANNING' ? 32 : 18;
+  heavyCompute(size);
+  const elapsed = performance.now() - start;
+  // Map elapsed time to 0-100%
+  const raw = Math.min(100, (elapsed / 40) * 100);
+  gpuUtil = gpuUtil * 0.7 + raw * 0.3 + (Math.random() - 0.5) * 4;
+  gpuUtil = Math.max(2, Math.min(100, gpuUtil));
+
+  gpuHistory.push(gpuUtil);
+  if (gpuHistory.length > 20) gpuHistory.shift();
+  renderGPU();
+}
+
+function renderGPU() {
+  const pct = Math.round(gpuUtil);
+  document.getElementById('gpu-pct').textContent = pct + '%';
+  const color = pct < 40 ? '#00e87a' : pct < 70 ? '#ffcc00' : '#ff3b5c';
+  document.getElementById('gpu-pct').style.color = color;
+  document.getElementById('gpu-mode').textContent = gpuMode + ' MODE';
+
+  // Circular gauge
+  const canvas = document.getElementById('gpu-canvas');
+  const ctx = canvas.getContext('2d');
+  const cx = 26, cy = 26, r = 22;
+  ctx.clearRect(0,0,52,52);
+  // Track
+  ctx.beginPath(); ctx.arc(cx,cy,r,-Math.PI*0.75,Math.PI*0.75);
+  ctx.strokeStyle='#1e1e2e'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.stroke();
+  // Value
+  const angle = -Math.PI*0.75 + (Math.PI*1.5)*(gpuUtil/100);
+  ctx.beginPath(); ctx.arc(cx,cy,r,-Math.PI*0.75,angle);
+  ctx.strokeStyle=color; ctx.lineWidth=5; ctx.lineCap='round'; ctx.stroke();
+
+  // Bars
+  const bars = document.getElementById('gpu-bars');
+  bars.innerHTML = '';
+  const barData = gpuHistory.slice(-12);
+  barData.forEach(v => {
+    const b = document.createElement('div');
+    b.className = 'gpu-bar';
+    b.style.height = Math.max(2, (v/100)*24)+'px';
+    b.style.background = v < 40 ? '#00e87a' : v < 70 ? '#ffcc00' : '#ff3b5c';
+    bars.appendChild(b);
+  });
+
+  // Trend sparkline
+  const trend = document.getElementById('gpu-trend');
+  trend.innerHTML = '';
+  gpuHistory.slice(-8).forEach(v => {
+    const b = document.createElement('div');
+    b.className = 'gpu-trend-bar';
+    b.style.height = Math.max(2,(v/100)*20)+'px';
+    b.style.background = color;
+    trend.appendChild(b);
+  });
+}
+
+// ==========================================
+// CHARTS
+// ==========================================
+const CHART_DEFAULTS = {
+  responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+  plugins: { legend: { display:false }, tooltip: { mode:'index', intersect:false,
+    backgroundColor:'#1a1a24', borderColor:'#2a2a3e', borderWidth:1,
+    titleColor:'#c8c8d4', bodyColor:'#888', titleFont:{family:'JetBrains Mono',size:10},
+    bodyFont:{family:'JetBrains Mono',size:10}, padding:8,
+  }},
+  scales: {
+    x: { grid:{color:'rgba(255,255,255,0.03)'}, ticks:{color:'#565668',font:{family:'JetBrains Mono',size:8},maxTicksLimit:8}, border:{color:'#1e1e2e'} },
+    y: { grid:{color:'rgba(255,255,255,0.03)'}, ticks:{color:'#565668',font:{family:'JetBrains Mono',size:9}}, border:{color:'#1e1e2e'} },
+  }
+};
+
+function makeLabels(n) {
+  const labels = [];
+  const now = new Date();
+  for (let i = n-1; i >= 0; i--) {
+    const d = new Date(now - i * 15 * 60 * 1000);
+    labels.push(d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'));
+  }
+  return labels;
+}
+
+function initCharts() {
+  if (chartPrice) { chartPrice.destroy(); chartRsi.destroy(); chartVol.destroy(); }
+
+  const sliceA = getSlice(selectedA), sliceB = getSlice(selectedB);
+  const n = Math.min(sliceA.length, sliceB.length);
+  const labels = makeLabels(n);
+  const normA = normalizeToPercent(sliceA.slice(-n));
+  const normB = normalizeToPercent(sliceB.slice(-n));
+  const rsiA = calcRSI(sliceA.slice(-n));
+  const rsiB = calcRSI(sliceB.slice(-n));
+  const volA = calcVolatility(sliceA.slice(-n));
+  const volB = calcVolatility(sliceB.slice(-n));
+
+  // Price chart
+  chartPrice = new Chart(document.getElementById('chart-price'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: selectedA, data: normA, borderColor: '#00e87a', borderWidth: 2,
+          backgroundColor: 'rgba(0,232,122,0.06)', fill: true, pointRadius: 0, tension: 0.3 },
+        { label: selectedB, data: normB, borderColor: '#4d9fff', borderWidth: 2,
+          backgroundColor: 'rgba(77,159,255,0.06)', fill: true, pointRadius: 0, tension: 0.3 },
+      ]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        ...CHART_DEFAULTS.scales,
+        y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks, callback: v => v.toFixed(1)+'%' } }
+      }
+    }
+  });
+
+  // RSI chart
+  chartRsi = new Chart(document.getElementById('chart-rsi'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: selectedA+' RSI', data: rsiA, borderColor: '#00e87a', borderWidth: 1.5, pointRadius: 0, tension: 0.4 },
+        { label: selectedB+' RSI', data: rsiB, borderColor: '#4d9fff', borderWidth: 1.5, pointRadius: 0, tension: 0.4 },
+      ]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      plugins: {
+        ...CHART_DEFAULTS.plugins,
+        annotation: undefined,
+      },
+      scales: {
+        ...CHART_DEFAULTS.scales,
+        y: { ...CHART_DEFAULTS.scales.y, min:0, max:100,
+          ticks: { ...CHART_DEFAULTS.scales.y.ticks, stepSize:25,
+            callback: v => v === 70 ? 'OB' : v === 30 ? 'OS' : v
+          }
+        }
+      }
+    }
+  });
+
+  // Volatility chart
+  chartVol = new Chart(document.getElementById('chart-vol'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: selectedA+' Vol', data: volA, backgroundColor: 'rgba(0,232,122,0.4)', borderWidth: 0 },
+        { label: selectedB+' Vol', data: volB, backgroundColor: 'rgba(77,159,255,0.4)', borderWidth: 0 },
+      ]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        ...CHART_DEFAULTS.scales,
+        y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks, callback: v => v.toFixed(2)+'%' } },
+        x: { ...CHART_DEFAULTS.scales.x, stacked: false }
+      }
+    }
+  });
+}
+
+function updateCharts() {
+  if (!chartPrice) return;
+  const sliceA = getSlice(selectedA), sliceB = getSlice(selectedB);
+  const n = Math.min(sliceA.length, sliceB.length);
+  const labels = makeLabels(n);
+  const normA = normalizeToPercent(sliceA.slice(-n));
+  const normB = normalizeToPercent(sliceB.slice(-n));
+  const rsiA = calcRSI(sliceA.slice(-n));
+  const rsiB = calcRSI(sliceB.slice(-n));
+  const volA = calcVolatility(sliceA.slice(-n));
+  const volB = calcVolatility(sliceB.slice(-n));
+
+  chartPrice.data.labels = labels;
+  chartPrice.data.datasets[0].data = normA;
+  chartPrice.data.datasets[1].data = normB;
+  chartPrice.update('none');
+
+  chartRsi.data.labels = labels;
+  chartRsi.data.datasets[0].data = rsiA;
+  chartRsi.data.datasets[1].data = rsiB;
+  chartRsi.update('none');
+
+  chartVol.data.labels = labels;
+  chartVol.data.datasets[0].data = volA;
+  chartVol.data.datasets[1].data = volB;
+  chartVol.update('none');
+}
+
+// ==========================================
+// METRICS UPDATE
+// ==========================================
+function updateMetrics() {
+  const prA = getSlice(selectedA), prB = getSlice(selectedB);
+  const mA = MARKETS[selectedA], mB = MARKETS[selectedB];
+
+  // Prices
+  const curA = prA[prA.length-1], curB = prB[prB.length-1];
+  const chgA = ((curA - prA[0]) / prA[0]) * 100;
+  const chgB = ((curB - prB[0]) / prB[0]) * 100;
+
+  // Header prices
+  document.getElementById('mkt-name-a').textContent = selectedA;
+  document.getElementById('mkt-name-b').textContent = selectedB;
+  document.getElementById('mkt-price-a').textContent = fmt(curA, mA);
+  document.getElementById('mkt-price-b').textContent = fmt(curB, mB);
+  setChange('mkt-chg-a', chgA);
+  setChange('mkt-chg-b', chgB);
+
+  // RSI
+  const rsiA = calcRSI(prA); const lastRsiA = rsiA[rsiA.length-1];
+  const rsiB = calcRSI(prB); const lastRsiB = rsiB[rsiB.length-1];
+
+  // Volatility
+  const volA = calcVolatility(prA); const lastVolA = volA[volA.length-1];
+  const volB = calcVolatility(prB); const lastVolB = volB[volB.length-1];
+
+  // Correlation
+  const corr = calcCorrelation(prA, prB);
+
+  // Metrics bar
+  const elChgA = document.getElementById('m-chg-a');
+  elChgA.textContent = (chgA >= 0 ? '+' : '') + chgA.toFixed(2) + '%';
+  elChgA.className = 'metric-val ' + (chgA >= 0 ? 'green' : 'red');
+  document.getElementById('m-chg-a-sub').textContent = mA.name;
+
+  const elChgB = document.getElementById('m-chg-b');
+  elChgB.textContent = (chgB >= 0 ? '+' : '') + chgB.toFixed(2) + '%';
+  elChgB.className = 'metric-val ' + (chgB >= 0 ? 'green' : 'red');
+  document.getElementById('m-chg-b-sub').textContent = mB.name;
+
+  const elRsi = document.getElementById('m-rsi');
+  elRsi.textContent = lastRsiA.toFixed(0) + ' / ' + lastRsiB.toFixed(0);
+  elRsi.className = 'metric-val ' + (lastRsiA > 70 || lastRsiB > 70 ? 'red' : lastRsiA < 30 || lastRsiB < 30 ? 'green' : '');
+  document.getElementById('m-rsi-sub').textContent =
+    (lastRsiA > 70 ? 'A: Overbought' : lastRsiA < 30 ? 'A: Oversold' : 'A: Neutral') + ' · ' +
+    (lastRsiB > 70 ? 'B: Overbought' : lastRsiB < 30 ? 'B: Oversold' : 'B: Neutral');
+
+  const elVol = document.getElementById('m-vol');
+  elVol.textContent = lastVolA.toFixed(2) + '% / ' + lastVolB.toFixed(2) + '%';
+  const highVol = lastVolA > 2 || lastVolB > 2;
+  elVol.className = 'metric-val ' + (highVol ? 'red' : 'yellow');
+  document.getElementById('m-vol-sub').textContent = (lastVolA > lastVolB ? selectedA : selectedB) + ' more volatile';
+
+  const elCorr = document.getElementById('m-corr');
+  elCorr.textContent = corr.toFixed(3);
+  elCorr.className = 'metric-val ' + (Math.abs(corr) > 0.7 ? 'yellow' : 'green');
+  document.getElementById('m-corr-sub').textContent =
+    Math.abs(corr) > 0.7 ? 'High correlation' : Math.abs(corr) > 0.4 ? 'Moderate correlation' : 'Low correlation';
+  document.getElementById('badge-corr').textContent = 'Corr: ' + corr.toFixed(2);
+  document.getElementById('badge-corr').style.color = Math.abs(corr) > 0.7 ? '#ffcc00' : Math.abs(corr) > 0.4 ? '#4d9fff' : '#00e87a';
+
+  const trendA = detectTrend(prA), trendB = detectTrend(prB);
+  const elTrend = document.getElementById('m-trend');
+  const combinedTrend = trendA === 'BULLISH' && trendB === 'BULLISH' ? 'BULLISH' :
+                        trendA === 'BEARISH' && trendB === 'BEARISH' ? 'BEARISH' : 'MIXED';
+  elTrend.textContent = combinedTrend;
+  elTrend.className = 'metric-val ' + (combinedTrend === 'BULLISH' ? 'green' : combinedTrend === 'BEARISH' ? 'red' : 'yellow');
+  document.getElementById('m-trend-sub').textContent = selectedA+': '+trendA+' · '+selectedB+': '+trendB;
+
+  // Legend
+  document.getElementById('leg-a').textContent = mA.name + ' (A)';
+  document.getElementById('leg-b').textContent = mB.name + ' (B)';
+}
+
+function fmt(price, market) {
+  if (price >= 1000) return '$' + price.toLocaleString('en-US', {maximumFractionDigits:0});
+  if (price >= 10)   return '$' + price.toFixed(2);
+  return '$' + price.toFixed(4);
+}
+
+function setChange(id, pct) {
+  const el = document.getElementById(id);
+  el.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+  el.className = 'mkt-change ' + (pct >= 0 ? 'pos' : 'neg');
+}
+
+// ==========================================
+// ANALYSIS ENGINE
+// ==========================================
+const OPS = [
+  'Running RSI divergence scan...', 'Computing MACD crossovers...', 'Calculating Bollinger bandwidth...',
+  'Detecting support/resistance levels...', 'Running correlation matrix...', 'Scanning momentum indicators...',
+  'Analyzing volume profile...', 'Computing mean reversion probability...', 'Running volatility regime detection...',
+  'Detecting trend strength (ADX)...', 'Computing Sharpe ratio...', 'Scanning for price gaps...',
+  'Running pattern recognition...', 'Computing beta coefficients...', 'Analyzing drawdown structure...',
+];
+
+const ALGOS = ['RSI-14', 'MACD(12,26)', 'BB(20,2)', 'ADX-14', 'ATR-14', 'CORR-MATRIX', 'GBM-FIT'];
+
+function runAnalysis() {
+  const prA = getSlice(selectedA), prB = getSlice(selectedB);
+  const mA = MARKETS[selectedA], mB = MARKETS[selectedB];
+
+  const rsiA = calcRSI(prA); const lastRsiA = rsiA[rsiA.length-1];
+  const rsiB = calcRSI(prB); const lastRsiB = rsiB[rsiB.length-1];
+  const volA = calcVolatility(prA); const lastVolA = volA[volA.length-1];
+  const volB = calcVolatility(prB); const lastVolB = volB[volB.length-1];
+  const corr = calcCorrelation(prA, prB);
+  const trendA = detectTrend(prA), trendB = detectTrend(prB);
+  const chgA = ((prA[prA.length-1] - prA[0]) / prA[0]) * 100;
+  const chgB = ((prB[prB.length-1] - prB[0]) / prB[0]) * 100;
+  const sma20A = calcSMA(prA, 20); const curSma20A = sma20A[sma20A.length-1];
+  const sma20B = calcSMA(prB, 20); const curSma20B = sma20B[sma20B.length-1];
+  const curA = prA[prA.length-1], curB = prB[prB.length-1];
+
+  const newFlaws = [], newPros = [], newTrends = [];
+  const now = nowStr();
+
+  // === FLAWS ===
+  if (lastRsiA > 70) newFlaws.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> RSI at ${lastRsiA.toFixed(1)} — overbought territory. Mean reversion risk elevated.`, time: now });
+  if (lastRsiA < 30) newFlaws.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> RSI at ${lastRsiA.toFixed(1)} — oversold. Potential bear trap forming.`, time: now });
+  if (lastRsiB > 70) newFlaws.push({ text: `<span class="finding-mkt" style="color:#4d9fff">${selectedB}</span> RSI at ${lastRsiB.toFixed(1)} — overbought. Pullback probability high.`, time: now });
+  if (lastRsiB < 30) newFlaws.push({ text: `<span class="finding-mkt" style="color:#4d9fff">${selectedB}</span> RSI at ${lastRsiB.toFixed(1)} — oversold. Continued downside risk.`, time: now });
+  if (lastVolA > 2.5) newFlaws.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> volatility spike at ${lastVolA.toFixed(2)}% — regime change detected. Risk-off signal.`, time: now });
+  if (lastVolB > 2.5) newFlaws.push({ text: `<span class="finding-mkt" style="color:#4d9fff">${selectedB}</span> elevated σ ${lastVolB.toFixed(2)}% — uncertainty rising. Stop-loss levels exposed.`, time: now });
+  if (Math.abs(corr) > 0.85) newFlaws.push({ text: `Diversification failure: ${selectedA}↔${selectedB} correlation ${corr.toFixed(2)} — holding both provides minimal hedge.`, time: now });
+  if (trendA === 'BEARISH') newFlaws.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> in confirmed downtrend. SMA5 < SMA20, lower highs pattern forming.`, time: now });
+  if (trendB === 'BEARISH') newFlaws.push({ text: `<span class="finding-mkt" style="color:#4d9fff">${selectedB}</span> bearish structure intact. Momentum negative, distribution phase detected.`, time: now });
+  if (curSma20A && curA < curSma20A * 0.97) newFlaws.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> trading ${((curA/curSma20A-1)*100).toFixed(1)}% below SMA20 — extended to downside.`, time: now });
+  if (chgA < -5) newFlaws.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> down ${Math.abs(chgA).toFixed(1)}% in period — significant underperformance vs baseline.`, time: now });
+  if (chgB < -5) newFlaws.push({ text: `<span class="finding-mkt" style="color:#4d9fff">${selectedB}</span> down ${Math.abs(chgB).toFixed(1)}% — selling pressure dominant, weak demand structure.`, time: now });
+
+  // === PROS ===
+  if (trendA === 'BULLISH') newPros.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> bullish: SMA5 > SMA20, price making higher highs. Momentum aligned.`, time: now });
+  if (trendB === 'BULLISH') newPros.push({ text: `<span class="finding-mkt" style="color:#4d9fff">${selectedB}</span> bullish structure confirmed. Trend acceleration phase.`, time: now });
+  if (lastRsiA > 45 && lastRsiA < 65) newPros.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> RSI in healthy range (${lastRsiA.toFixed(0)}) — room to run without immediate reversal risk.`, time: now });
+  if (lastRsiB > 45 && lastRsiB < 65) newPros.push({ text: `<span class="finding-mkt" style="color:#4d9fff">${selectedB}</span> RSI balanced at ${lastRsiB.toFixed(0)} — sustainable momentum profile.`, time: now });
+  if (Math.abs(corr) < 0.3) newPros.push({ text: `${selectedA}↔${selectedB} low correlation (${corr.toFixed(2)}) — strong diversification benefit. Efficient portfolio combination.`, time: now });
+  if (chgA > 3) newPros.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> +${chgA.toFixed(1)}% in period — strong outperformance. Institutional accumulation pattern.`, time: now });
+  if (chgB > 3) newPros.push({ text: `<span class="finding-mkt" style="color:#4d9fff">${selectedB}</span> +${chgB.toFixed(1)}% gain — buyers in control, trend continuation likely.`, time: now });
+  if (curSma20A && curA > curSma20A * 1.01) newPros.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> holding above SMA20 — structural support intact, pullbacks are buy zones.`, time: now });
+  if (lastVolA < 0.8) newPros.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> low volatility (${lastVolA.toFixed(2)}%) — risk-adjusted returns favorable. Coiling for move.`, time: now });
+  if (mA.cat === 'Commodity' || mB.cat === 'Commodity') newPros.push({ text: `Commodity exposure provides inflation hedge. Real asset allocation strengthens portfolio resilience.`, time: now });
+
+  // === TRENDS ===
+  newTrends.push({ text: `${selectedA}↔${selectedB} rolling correlation: ${corr.toFixed(3)} — ${Math.abs(corr) > 0.6 ? 'markets moving in sync, macro factor dominant' : 'decorrelated, idiosyncratic drivers active'}.`, time: now });
+  if (lastVolA > lastVolB) newTrends.push({ text: `<span class="finding-mkt" style="color:#00e87a">${selectedA}</span> ${(lastVolA/lastVolB).toFixed(1)}x more volatile than <span class="finding-mkt" style="color:#4d9fff">${selectedB}</span>. Risk premium differential expanding.`, time: now });
+  if (Math.abs(chgA - chgB) > 5) newTrends.push({ text: `Performance gap widening: ${selectedA} ${chgA >= 0 ? '+' : ''}${chgA.toFixed(1)}% vs ${selectedB} ${chgB >= 0 ? '+' : ''}${chgB.toFixed(1)}% — sector rotation signal.`, time: now });
+  newTrends.push({ text: `${mA.cat} vs ${mB.cat}: cross-asset flow analysis indicates ${mA.cat === mB.cat ? 'intra-sector rotation' : 'inter-market capital movement'}.`, time: now });
+  if (trendA !== trendB) newTrends.push({ text: `Divergent trends: ${selectedA} ${trendA} / ${selectedB} ${trendB} — pairs trade opportunity. Long ${trendA==='BULLISH'?selectedA:selectedB}, Short ${trendA==='BULLISH'?selectedB:selectedA}.`, time: now });
+  newTrends.push({ text: `24h range: ${selectedA} ${Math.abs(chgA).toFixed(2)}% / ${selectedB} ${Math.abs(chgB).toFixed(2)}%. Realized vol vs implied spread ${(Math.abs(lastVolA-lastVolB)*10).toFixed(0)}bps.`, time: now });
+  const betaEst = corr * (lastVolA / Math.max(lastVolB, 0.01));
+  newTrends.push({ text: `Estimated beta (${selectedA} to ${selectedB}): ${betaEst.toFixed(2)} — ${selectedA} moves ${betaEst.toFixed(1)}x for each unit move in ${selectedB}.`, time: now });
+
+  return { flaws: newFlaws, pros: newPros, trends: newTrends };
+}
+
+function nowStr() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')+':'+d.getSeconds().toString().padStart(2,'0');
+}
+
+function addFinding(feedId, finding, dotColor) {
+  const feed = document.getElementById(feedId);
+  const div = document.createElement('div');
+  div.className = 'finding';
+  div.innerHTML = `<div class="finding-dot" style="background:${dotColor}"></div>
+    <div class="finding-text">${finding.text}</div>
+    <div class="finding-time">${finding.time}</div>`;
+  feed.insertBefore(div, feed.firstChild);
+  // Cap at 25 findings
+  while (feed.children.length > 25) feed.removeChild(feed.lastChild);
+}
+
+let flawCount=0, prosCount=0, trendCount=0;
+
+function pushFindings(findings) {
+  const addRandom = (arr, feedId, dotColor, countId, counter) => {
+    if (arr.length === 0) return counter;
+    const f = arr[Math.floor(Math.random() * arr.length)];
+    addFinding(feedId, f, dotColor);
+    counter++;
+    document.getElementById(countId).textContent = counter;
+    return counter;
+  };
+  if (Math.random() < 0.6) flawCount = addRandom(findings.flaws, 'feed-flaws', '#ff3b5c', 'flaw-count', flawCount);
+  if (Math.random() < 0.6) prosCount = addRandom(findings.pros, 'feed-pros', '#00e87a', 'pros-count', prosCount);
+  if (Math.random() < 0.7) trendCount = addRandom(findings.trends, 'feed-trends', '#4d9fff', 'trend-count', trendCount);
+}
+
+function clearFindings() {
+  ['feed-flaws','feed-pros','feed-trends'].forEach(id => document.getElementById(id).innerHTML = '');
+  flawCount = prosCount = trendCount = 0;
+  ['flaw-count','pros-count','trend-count'].forEach(id => document.getElementById(id).textContent = '0');
+}
+
+// ==========================================
+// LIVE PRICE SIMULATION
+// ==========================================
+function tickPrices() {
+  for (const id in MARKETS) {
+    const m = MARKETS[id];
+    const last = liveData[id][liveData[id].length-1];
+    const macro = (Math.random() - 0.5) * 0.004;
+    const idio  = (Math.random() - 0.5) * m.vol * 2.2;
+    const next  = Math.max(last * 0.5, last * (1 + m.trend + macro * 0.3 + idio));
+    liveData[id].push(next);
+    if (liveData[id].length > MAX_POINTS) liveData[id].shift();
+  }
+}
+
+// ==========================================
+// SIDEBAR SELECTION
+// ==========================================
+let selectMode = 'A'; // next click picks A or B
+
+document.querySelectorAll('.market-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.id;
+    if (selectMode === 'A') {
+      if (id === selectedB) selectMode = 'B'; // swap to B if clicking same
+      selectedA = id;
+      selectMode = 'B';
+    } else {
+      if (id === selectedA) selectMode = 'A';
+      selectedB = id;
+      selectMode = 'A';
+    }
+    renderSidebar();
+    gpuMode = 'ACTIVE'; targetGpu = 90;
+    document.getElementById('gpu-mode').textContent = 'ACTIVE MODE';
+    clearFindings();
+    initCharts();
+    updateMetrics();
+    refreshActiveAnalysisTab();
+    updateInsightPanel();
+    setTimeout(() => { gpuMode = 'SCANNING'; targetGpu = 45; }, 3000);
+  });
+});
+
+function renderSidebar() {
+  document.querySelectorAll('.market-btn').forEach(btn => {
+    btn.classList.remove('selected-a','selected-b');
+    if (btn.dataset.id === selectedA) btn.classList.add('selected-a');
+    if (btn.dataset.id === selectedB) btn.classList.add('selected-b');
+  });
+  renderCustomSidebar();
+}
+
+// Range controls
+document.querySelectorAll('[data-range]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentRange = btn.dataset.range;
+    document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    gpuMode = 'ACTIVE';
+    initCharts();
+    updateMetrics();
+    refreshActiveAnalysisTab();
+    setTimeout(() => { gpuMode = 'SCANNING'; }, 2000);
+  });
+});
+
+// ==========================================
+// STATUS BAR
+// ==========================================
+let opIdx = 0;
+function cycleStatus() {
+  document.getElementById('status-op').textContent = OPS[opIdx % OPS.length];
+  document.getElementById('hdr-op').textContent = OPS[opIdx % OPS.length];
+  document.getElementById('st-algo').textContent = ALGOS[opIdx % ALGOS.length];
+  document.getElementById('st-lat').textContent = (Math.random()*8+1).toFixed(1)+'ms';
+  document.getElementById('st-compute').textContent = Math.round(gpuUtil)+'%';
+  document.getElementById('st-points').textContent = (getSlice(selectedA).length * 2).toLocaleString();
+  opIdx++;
+}
+
+// ==========================================
+// MAIN LOOP
+// ==========================================
+let analysisCache = null;
+let lastAnalysisTick = 0;
+
+function mainLoop() {
+  tickCount++;
+  tickPrices();
+  updateGPU();
+
+  // Update charts every 3 ticks (~1.5s)
+  if (tickCount % 3 === 0) updateCharts();
+
+  // Update metrics every 5 ticks
+  if (tickCount % 5 === 0) updateMetrics();
+
+  // Refresh non-intel analysis tabs every 20 ticks (~10s)
+  if (tickCount % 20 === 0) refreshActiveAnalysisTab();
+
+  // Refresh insight panel every 12 ticks (~6s)
+  if (tickCount % 12 === 0) updateInsightPanel();
+
+  // Re-run analysis every 8 ticks
+  if (tickCount % 8 === 0 || !analysisCache) {
+    const t0 = performance.now();
+    analysisCache = runAnalysis();
+    const elapsed = performance.now() - t0;
+    document.getElementById('st-lat').textContent = elapsed.toFixed(1)+'ms';
+    gpuMode = elapsed > 20 ? 'ACTIVE' : 'SCANNING';
+  }
+
+  // Push a finding every 4 ticks (~2s)
+  if (tickCount % 4 === 0 && analysisCache) {
+    pushFindings(analysisCache);
+  }
+
+  // Cycle status every 6 ticks
+  if (tickCount % 6 === 0) cycleStatus();
+}
+
+// ==========================================
+// INSIGHT PANEL
+// ==========================================
+function updateInsightPanel() {
+  const prA = getSlice(selectedA), prB = getSlice(selectedB);
+  const mA = MARKETS[selectedA], mB = MARKETS[selectedB];
+
+  const rsiArr = calcRSI(prA); const rsiA = rsiArr[rsiArr.length - 1];
+  const rsiArrB = calcRSI(prB); const rsiB = rsiArrB[rsiArrB.length - 1];
+  const volArr = calcVolatility(prA); const volA = volArr[volArr.length - 1];
+  const volArrB = calcVolatility(prB); const volB = volArrB[volArrB.length - 1];
+  const corr = calcCorrelation(prA, prB);
+  const trendA = detectTrend(prA), trendB = detectTrend(prB);
+  const chgA = ((prA[prA.length-1] - prA[0]) / prA[0]) * 100;
+  const chgB = ((prB[prB.length-1] - prB[0]) / prB[0]) * 100;
+  const sharpeA = calcSharpe(prA), sharpeB = calcSharpe(prB);
+  const mddA = calcMaxDD(prA), mddB = calcMaxDD(prB);
+
+  const interps = [];
+  const actions = [];
+
+  // RSI — A
+  if (rsiA > 70) {
+    interps.push({ tone:'red', trigger: selectedA + ' is overbought',
+      text: 'The price has risen very fast. Think of it like a runner who sprinted too hard — they usually need to slow down before going further. This is a caution sign, not necessarily a crash.' });
+    actions.push({ tone:'yellow', arrow:'→', text: 'Avoid adding to ' + selectedA + ' right now. Wait for the RSI to drop back below 60 before considering a new entry.' });
+  } else if (rsiA < 30) {
+    interps.push({ tone:'green', trigger: selectedA + ' is oversold',
+      text: 'Heavy selling has pushed the price very low, very fast. This often (not always) creates a bounce. The market may be overreacting. Still risky — don\'t catch a falling knife without a plan.' });
+    actions.push({ tone:'green', arrow:'→', text: 'Watch ' + selectedA + ' closely for a stabilization signal. A bounce back above the recent low is a potential entry trigger.' });
+  } else if (rsiA > 50) {
+    interps.push({ tone:'green', trigger: selectedA + ' momentum is healthy',
+      text: 'Buyers are in control but the price isn\'t stretched. This is the sweet spot — enough strength to suggest the trend continues, without the danger of an overheated market.' });
+  }
+
+  // RSI — B
+  if (rsiB > 70) {
+    interps.push({ tone:'red', trigger: selectedB + ' is overbought',
+      text: 'Same story as above on the B side. The price has moved up faster than fundamentals alone justify. Momentum can persist — but risk is elevated.' });
+    actions.push({ tone:'yellow', arrow:'→', text: 'Don\'t chase ' + selectedB + '. Let it pull back and prove it can hold a level before adding exposure.' });
+  } else if (rsiB < 30) {
+    interps.push({ tone:'green', trigger: selectedB + ' is oversold',
+      text: 'Extreme pessimism is priced in on ' + selectedB + '. High risk, but potential for a sharp recovery if the selling pressure exhausts itself.' });
+  }
+
+  // Correlation
+  if (Math.abs(corr) > 0.8) {
+    interps.push({ tone:'yellow', trigger: 'These two move together',
+      text: 'A correlation of ' + corr.toFixed(2) + ' means when one goes up, the other almost always does too. Holding both doesn\'t actually spread your risk — it\'s like betting on the same thing twice.' });
+    actions.push({ tone:'yellow', arrow:'→', text: 'If you hold both, consider swapping one for a less correlated asset (e.g., Gold or a different sector) to get real diversification.' });
+  } else if (Math.abs(corr) < 0.25) {
+    interps.push({ tone:'green', trigger: 'Good diversification between markets',
+      text: 'A correlation of ' + corr.toFixed(2) + ' means these two move independently. This is what diversification actually looks like — when one falls, the other may not follow.' });
+    actions.push({ tone:'green', arrow:'→', text: 'The ' + selectedA + ' + ' + selectedB + ' combination is well-diversified. Holding both is a smart structural choice.' });
+  }
+
+  // Volatility
+  if (volA > 2.5 || volB > 2.5) {
+    const highMkt = volA > volB ? selectedA : selectedB;
+    interps.push({ tone:'red', trigger: highMkt + ' has big price swings',
+      text: 'High volatility means the price is moving a lot in both directions. More opportunity — but more danger. A 3% daily swing can feel exciting going up and terrifying going down.' });
+    actions.push({ tone:'red', arrow:'→', text: 'Reduce position size on ' + highMkt + ' by 30–50% until volatility settles. Protect capital first.' });
+  } else if (volA < 0.8 && volB < 0.8) {
+    interps.push({ tone:'green', trigger: 'Both markets are calm',
+      text: 'Low volatility means the price is moving in a tight range. This often comes before a big move in either direction — the market is "coiling." Watch for a breakout.' });
+  }
+
+  // Trend
+  if (trendA === 'BEARISH' && trendB === 'BEARISH') {
+    interps.push({ tone:'red', trigger: 'Both markets are trending down',
+      text: 'More sellers than buyers on both sides. Fighting a downtrend is like swimming upstream — possible, but exhausting and usually wrong. Patience often beats action here.' });
+    actions.push({ tone:'red', arrow:'→', text: 'Don\'t force trades against the trend. Sit in cash or hedge until the trend shows signs of reversing.' });
+  } else if (trendA === 'BULLISH' && trendB === 'BULLISH') {
+    interps.push({ tone:'green', trigger: 'Both markets are trending up',
+      text: 'Buyers are in control on both sides. Trends last longer than most people expect — the market has a saying: "don\'t fight the tape." Staying in can be as important as getting in.' });
+    actions.push({ tone:'green', arrow:'→', text: 'Stay in the trend. Use any pullbacks as opportunities to add rather than reasons to sell.' });
+  } else if (trendA !== trendB) {
+    interps.push({ tone:'yellow', trigger: 'Markets are pulling in different directions',
+      text: selectedA + ' is ' + trendA.toLowerCase() + ' while ' + selectedB + ' is ' + trendB.toLowerCase() + '. This divergence suggests different underlying forces — sector rotation or a relative value opportunity.' });
+    actions.push({ tone:'yellow', arrow:'→', text: 'Consider a pairs trade — lean long ' + (trendA === 'BULLISH' ? selectedA : selectedB) + ', light on ' + (trendA === 'BULLISH' ? selectedB : selectedA) + '.' });
+  }
+
+  // Performance gap
+  if (Math.abs(chgA - chgB) > 8) {
+    const winner = chgA > chgB ? selectedA : selectedB;
+    const loser  = chgA > chgB ? selectedB : selectedA;
+    const gap    = Math.abs(chgA - chgB).toFixed(1);
+    interps.push({ tone:'yellow', trigger: gap + '% performance gap',
+      text: winner + ' has strongly outperformed ' + loser + ' this period. Big gaps like this sometimes close — the laggard catches up, or the leader gives back gains.' });
+    actions.push({ tone:'yellow', arrow:'→', text: 'If you believe in ' + loser + '\'s fundamentals, the gap could represent a relative value buy. If not, trim and rotate to the stronger performer.' });
+  }
+
+  // Drawdown warning
+  if (mddA > 20) {
+    actions.push({ tone:'red', arrow:'→', text: selectedA + ' has drawn down ' + mddA.toFixed(1) + '% from its peak. Define your maximum acceptable loss and set a hard stop if you haven\'t already.' });
+  }
+  if (mddB > 20) {
+    actions.push({ tone:'red', arrow:'→', text: selectedB + ' is ' + mddB.toFixed(1) + '% off its high. Reassess whether the original thesis still holds at this level.' });
+  }
+
+  // Sharpe — quality of returns
+  if (sharpeA < 0 || sharpeB < 0) {
+    const badMkt = sharpeA < sharpeB ? selectedA : selectedB;
+    actions.push({ tone:'red', arrow:'→', text: badMkt + ' is generating negative risk-adjusted returns. You are taking on risk without being compensated. Seriously consider exiting or sizing down.' });
+  } else if (sharpeA > 1.5 && sharpeB > 1.5) {
+    actions.push({ tone:'green', arrow:'→', text: 'Both markets show strong risk-adjusted performance. This combination is working — don\'t over-trade it. Let it run.' });
+  }
+
+  // Large gain — take profits
+  if (chgA > 12) actions.push({ tone:'yellow', arrow:'→', text: selectedA + ' is up ' + chgA.toFixed(1) + '% this period. Consider taking partial profits — sell 20–30% to lock in gains while keeping upside exposure.' });
+  if (chgB > 12) actions.push({ tone:'yellow', arrow:'→', text: selectedB + ' is up ' + chgB.toFixed(1) + '%. Same logic — trim, don\'t exit entirely.' });
+
+  // Fallbacks
+  if (interps.length === 0) interps.push({ tone:'', trigger: 'Markets look balanced', text: 'No extreme readings right now. Both markets are in a relatively neutral state. Good time to review your plan and make sure position sizes still match your risk tolerance.' });
+  if (actions.length === 0) actions.push({ tone:'', arrow:'→', text: 'No urgent actions needed. Keep monitoring RSI and trend direction for changes in the next session.' });
+
+  // Render interpretations
+  const interpEl = document.getElementById('insight-interpretations');
+  interpEl.innerHTML = interps.slice(0, 5).map(it => `
+    <div class="interp-item">
+      <div class="interp-trigger ${it.tone}">${it.trigger}</div>
+      <div class="interp-text">${it.text}</div>
+    </div>`).join('');
+
+  // Render actions
+  const actEl = document.getElementById('insight-actions');
+  actEl.innerHTML = actions.slice(0, 5).map(ac => `
+    <div class="action-item">
+      <span class="action-arrow ${ac.tone}">${ac.arrow}</span>
+      <span class="action-text">${ac.text}</span>
+    </div>`).join('');
+}
+
+// ==========================================
+// TAB SWITCHING
+// ==========================================
+function refreshActiveAnalysisTab() {
+  if (activeTab === 'fundamental')  renderFundamental();
+  if (activeTab === 'technical')    renderTechnical();
+  if (activeTab === 'quantitative') renderQuantitative();
+  if (activeTab === 'indicators')   renderIndicators();
+}
+
+let activeTab = 'intel';
+document.querySelectorAll('.analysis-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    if (activeTab === 'indicators') destroyIndicCharts();
+    activeTab = tab.dataset.tab;
+    document.querySelectorAll('.analysis-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.analysis-tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + activeTab).classList.add('active');
+    if (activeTab === 'fundamental')  renderFundamental();
+    if (activeTab === 'technical')    renderTechnical();
+    if (activeTab === 'quantitative') renderQuantitative();
+    if (activeTab === 'indicators')   renderIndicators();
+  });
+});
+
+// ==========================================
+// EMA / MACD
+// ==========================================
+function calcEMA(prices, period) {
+  const k = 2 / (period + 1);
+  const ema = [prices[0]];
+  for (let i = 1; i < prices.length; i++) ema.push(prices[i] * k + ema[i-1] * (1-k));
+  return ema;
+}
+
+function calcMACD(prices) {
+  const ema12 = calcEMA(prices, 12);
+  const ema26 = calcEMA(prices, 26);
+  const macd  = ema12.map((v,i) => v - ema26[i]);
+  const signal = calcEMA(macd, 9);
+  const hist   = macd.map((v,i) => v - signal[i]);
+  return { macd, signal, hist };
+}
+
+function calcBollinger(prices, period = 20, mult = 2) {
+  const upper = [], lower = [], pctB = [], width = [];
+  for (let i = 0; i < prices.length; i++) {
+    if (i < period - 1) { upper.push(null); lower.push(null); pctB.push(0.5); width.push(0); continue; }
+    const slice = prices.slice(i - period + 1, i + 1);
+    const mean  = slice.reduce((a,b) => a+b, 0) / period;
+    const std   = Math.sqrt(slice.reduce((a,b) => a + (b-mean)**2, 0) / period);
+    const u = mean + mult * std, l = mean - mult * std;
+    upper.push(u); lower.push(l);
+    pctB.push(std > 0 ? (prices[i] - l) / (u - l) : 0.5);
+    width.push(std > 0 ? (u - l) / mean * 100 : 0);
+  }
+  return { upper, lower, pctB, width };
+}
+
+function calcATR(prices, period = 14) {
+  const tr = [0];
+  for (let i = 1; i < prices.length; i++) tr.push(Math.abs(prices[i] - prices[i-1]));
+  const atr = [tr[0]];
+  for (let i = 1; i < tr.length; i++) atr.push((atr[i-1] * (period-1) + tr[i]) / period);
+  return atr;
+}
+
+function findPivots(prices) {
+  const supports = [], resistances = [];
+  const win = 5;
+  for (let i = win; i < prices.length - win; i++) {
+    const slice = prices.slice(i - win, i + win + 1);
+    const mn = Math.min(...slice), mx = Math.max(...slice);
+    if (prices[i] === mn) supports.push(prices[i]);
+    if (prices[i] === mx) resistances.push(prices[i]);
+  }
+  return {
+    support:    supports.length    ? supports.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,supports.length)    : null,
+    resistance: resistances.length ? resistances.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,resistances.length) : null,
+  };
+}
+
+// ==========================================
+// QUANTITATIVE HELPERS
+// ==========================================
+function calcReturns(prices) {
+  return prices.slice(1).map((p,i) => (p - prices[i]) / prices[i]);
+}
+
+function calcSharpe(prices) {
+  const rets = calcReturns(prices);
+  const mean = rets.reduce((a,b) => a+b, 0) / rets.length;
+  const std  = Math.sqrt(rets.reduce((a,b) => a + (b-mean)**2, 0) / rets.length);
+  return std > 0 ? (mean / std) * Math.sqrt(252) : 0;
+}
+
+function calcSortino(prices) {
+  const rets = calcReturns(prices);
+  const mean = rets.reduce((a,b) => a+b, 0) / rets.length;
+  const neg  = rets.filter(r => r < 0);
+  const dStd = neg.length > 1 ? Math.sqrt(neg.reduce((a,b) => a + b**2, 0) / neg.length) : 0.001;
+  return (mean / dStd) * Math.sqrt(252);
+}
+
+function calcMaxDD(prices) {
+  let peak = prices[0], maxDD = 0;
+  for (const p of prices) {
+    if (p > peak) peak = p;
+    maxDD = Math.max(maxDD, (peak - p) / peak);
+  }
+  return maxDD * 100;
+}
+
+function calcVaR(prices, conf = 0.95) {
+  const rets = calcReturns(prices).sort((a,b) => a-b);
+  return Math.abs(rets[Math.floor(rets.length * (1 - conf))] || 0) * 100;
+}
+
+function calcCalmar(prices) {
+  const rets = calcReturns(prices);
+  const ann  = rets.reduce((a,b) => a+b, 0) / rets.length * 252;
+  const mdd  = calcMaxDD(prices) / 100;
+  return mdd > 0 ? ann / mdd : 0;
+}
+
+function calcBeta(pricesA, pricesB) {
+  const ra = calcReturns(pricesA), rb = calcReturns(pricesB);
+  const n  = Math.min(ra.length, rb.length);
+  const a  = ra.slice(-n), b = rb.slice(-n);
+  const mb = b.reduce((s,v) => s+v, 0) / n;
+  const ma = a.reduce((s,v) => s+v, 0) / n;
+  let cov = 0, varB = 0;
+  for (let i = 0; i < n; i++) { cov += (a[i]-ma)*(b[i]-mb); varB += (b[i]-mb)**2; }
+  return varB > 0 ? cov / varB : 1;
+}
+
+function calcAlpha(pricesA, pricesB) {
+  const ra = calcReturns(pricesA), rb = calcReturns(pricesB);
+  const n  = Math.min(ra.length, rb.length);
+  const meanA = ra.slice(-n).reduce((a,b)=>a+b,0)/n * 252;
+  const meanB = rb.slice(-n).reduce((a,b)=>a+b,0)/n * 252;
+  const beta  = calcBeta(pricesA, pricesB);
+  return (meanA - beta * meanB) * 100;
+}
+
+function annReturn(prices) {
+  const rets = calcReturns(prices);
+  return rets.reduce((a,b) => a+b, 0) / rets.length * 252 * 100;
+}
+
+// ==========================================
+// FUNDAMENTAL DATA DEFINITIONS
+// ==========================================
+const FUND_DATA = {
+  BTC:  { score: 74, metrics: [
+    { label: 'Market Cap',       val: () => '$' + (1.24 + Math.random()*0.08).toFixed(2) + 'T', signal: 'neut', note: 'Dominant store-of-value position' },
+    { label: 'NVT Ratio',        val: () => (50 + Math.random()*8).toFixed(1) + 'x',            signal: 'neut', note: 'Slightly above 45x historical avg' },
+    { label: 'Stock-to-Flow',    val: () => '56x',                                               signal: 'bull', note: 'Post-halving scarcity intact' },
+    { label: 'Active Addresses', val: () => (17.8 + Math.random()*0.8).toFixed(1) + 'M/mo',     signal: 'bull', note: '+11% MoM — adoption accelerating' },
+    { label: 'Hash Rate',        val: () => (615 + Math.random()*20).toFixed(0) + ' EH/s',      signal: 'bull', note: 'ATH — network security at peak' },
+    { label: 'Miner Revenue',    val: () => '$' + (44 + Math.random()*6).toFixed(0) + 'M/day',  signal: 'neut', note: 'Stable post-halving economics' },
+  ]},
+  ETH:  { score: 70, metrics: [
+    { label: 'Market Cap',       val: () => '$' + (370 + Math.random()*20).toFixed(0) + 'B',    signal: 'neut', note: 'Dominant smart-contract platform' },
+    { label: 'Price/Fees (P/F)', val: () => (28 + Math.random()*6).toFixed(1) + 'x',            signal: 'neut', note: 'Moderate vs 40x peak (2021)' },
+    { label: 'TVL',              val: () => '$' + (54 + Math.random()*4).toFixed(0) + 'B',      signal: 'bull', note: 'DeFi dominance maintained' },
+    { label: 'Staking Ratio',    val: () => (28 + Math.random()*2).toFixed(1) + '%',             signal: 'bull', note: 'Supply removed from circulation' },
+    { label: 'Dev Activity',     val: () => (3800 + Math.random()*400).toFixed(0) + ' commits',  signal: 'bull', note: '30d GitHub — highest among L1s' },
+    { label: 'Burn Rate',        val: () => (2000 + Math.random()*500).toFixed(0) + ' ETH/day', signal: 'bull', note: 'Deflationary supply mechanics' },
+  ]},
+  SOL:  { score: 65, metrics: [
+    { label: 'Market Cap',       val: () => '$' + (76 + Math.random()*8).toFixed(0) + 'B',      signal: 'neut', note: 'High-growth L1 challenger' },
+    { label: 'TPS',              val: () => (2800 + Math.random()*400).toFixed(0),               signal: 'bull', note: 'Highest throughput L1' },
+    { label: 'Active Validators',val: () => (1920 + Math.random()*80).toFixed(0),                signal: 'neut', note: 'Decentralization improving' },
+    { label: 'TVL',              val: () => '$' + (4.8 + Math.random()*0.6).toFixed(1) + 'B',   signal: 'neut', note: 'Growing but trailing ETH' },
+    { label: 'Uptime (90d)',     val: () => (99.2 + Math.random()*0.7).toFixed(2) + '%',         signal: 'neut', note: 'Past outages remain concern' },
+    { label: 'Inflation Rate',   val: () => (5.8 + Math.random()*0.3).toFixed(1) + '%',          signal: 'bear', note: 'Dilutive — declining annually' },
+  ]},
+  NVDA: { score: 82, metrics: [
+    { label: 'P/E Ratio',        val: () => (56 + Math.random()*8).toFixed(1) + 'x',            signal: 'neut', note: 'Premium justified by AI dominance' },
+    { label: 'EPS Growth (YoY)', val: () => '+' + (168 + Math.random()*20).toFixed(0) + '%',    signal: 'bull', note: 'Explosive datacenter demand' },
+    { label: 'Revenue Growth',   val: () => '+' + (94 + Math.random()*10).toFixed(0) + '%',     signal: 'bull', note: 'H100/H200 supply constrained' },
+    { label: 'Gross Margin',     val: () => (74 + Math.random()*4).toFixed(1) + '%',             signal: 'bull', note: 'Best-in-class semiconductor margins' },
+    { label: 'Debt/Equity',      val: () => (0.35 + Math.random()*0.05).toFixed(2) + 'x',       signal: 'bull', note: 'Low leverage, strong FCF' },
+    { label: 'ROE',              val: () => (91 + Math.random()*8).toFixed(1) + '%',             signal: 'bull', note: 'Exceptional capital efficiency' },
+  ]},
+  AAPL: { score: 68, metrics: [
+    { label: 'P/E Ratio',        val: () => (29 + Math.random()*3).toFixed(1) + 'x',            signal: 'neut', note: 'Premium for quality/ecosystem' },
+    { label: 'EPS Growth (YoY)', val: () => '+' + (8 + Math.random()*4).toFixed(1) + '%',       signal: 'neut', note: 'Moderate but consistent growth' },
+    { label: 'Revenue Growth',   val: () => '+' + (3 + Math.random()*3).toFixed(1) + '%',       signal: 'neut', note: 'Services offset iPhone plateau' },
+    { label: 'Gross Margin',     val: () => (45 + Math.random()*2).toFixed(1) + '%',             signal: 'bull', note: 'Services mix driving expansion' },
+    { label: 'Buyback Yield',    val: () => (3.2 + Math.random()*0.4).toFixed(1) + '%',          signal: 'bull', note: '$90B annual repurchase program' },
+    { label: 'China Revenue %',  val: () => (18 + Math.random()*3).toFixed(0) + '%',             signal: 'bear', note: 'Geopolitical concentration risk' },
+  ]},
+  TSLA: { score: 48, metrics: [
+    { label: 'P/E Ratio',        val: () => (62 + Math.random()*15).toFixed(1) + 'x',           signal: 'bear', note: 'Premium requires re-acceleration' },
+    { label: 'EPS Growth (YoY)', val: () => (Math.random() > 0.5 ? '+' : '') + ((-8) + Math.random()*20).toFixed(1) + '%', signal: 'neut', note: 'Margin pressure from price cuts' },
+    { label: 'Delivery Growth',  val: () => '+' + (2 + Math.random()*4).toFixed(1) + '%',       signal: 'bear', note: 'Slowing vs 50% target pace' },
+    { label: 'Gross Margin',     val: () => (17 + Math.random()*2).toFixed(1) + '%',             signal: 'bear', note: 'Down from 29% peak — pressure' },
+    { label: 'Debt/Equity',      val: () => (0.08 + Math.random()*0.03).toFixed(2) + 'x',       signal: 'bull', note: 'Clean balance sheet maintained' },
+    { label: 'Energy Division',  val: () => '$' + (1.6 + Math.random()*0.3).toFixed(1) + 'B QR', signal: 'bull', note: 'Fastest growing segment' },
+  ]},
+  GOLD: { score: 72, metrics: [
+    { label: 'Spot vs 200d MA',  val: () => '+' + (4 + Math.random()*3).toFixed(1) + '%',       signal: 'bull', note: 'Sustained above key average' },
+    { label: 'USD Correlation',  val: () => (-0.72 + Math.random()*0.08).toFixed(2),             signal: 'bull', note: 'Classic inverse relationship holds' },
+    { label: 'Real Yield Env.',  val: () => (1.8 + Math.random()*0.4).toFixed(2) + '% 10Y',     signal: 'neut', note: 'Elevated yields = headwind' },
+    { label: 'CB Demand (YTD)',  val: () => (1020 + Math.random()*80).toFixed(0) + ' tonnes',   signal: 'bull', note: 'Central bank buying at records' },
+    { label: 'COMEX Inventory',  val: () => (18 + Math.random()*4).toFixed(0) + 'M oz',         signal: 'neut', note: 'Adequate — no squeeze signal' },
+    { label: 'Inflation Beta',   val: () => (0.68 + Math.random()*0.08).toFixed(2),              signal: 'bull', note: 'Effective inflation hedge' },
+  ]},
+  OIL:  { score: 52, metrics: [
+    { label: 'WTI vs Brent Sprd',val: () => '-$' + (1.8 + Math.random()*0.6).toFixed(2),        signal: 'neut', note: 'Normal contango spread' },
+    { label: 'EIA Inventory',    val: () => (425 + Math.random()*15).toFixed(0) + 'M bbl',      signal: 'bear', note: 'Elevated vs 5yr avg (410M)' },
+    { label: 'OPEC+ Cut Impact', val: () => '-' + (1.8 + Math.random()*0.4).toFixed(1) + 'M b/d', signal: 'bull', note: 'Supply discipline maintained' },
+    { label: 'US Production',    val: () => (13.1 + Math.random()*0.3).toFixed(1) + 'M b/d',    signal: 'bear', note: 'Record output — bearish offset' },
+    { label: 'Demand Growth',    val: () => '+' + (1.2 + Math.random()*0.4).toFixed(1) + 'M b/d', signal: 'neut', note: 'IEA forecast — tepid recovery' },
+    { label: 'Crack Spread',     val: () => '$' + (22 + Math.random()*6).toFixed(0) + '/bbl',   signal: 'neut', note: 'Refining margins normalizing' },
+  ]},
+  SPX:  { score: 64, metrics: [
+    { label: 'Forward P/E',      val: () => (21 + Math.random()*2).toFixed(1) + 'x',            signal: 'neut', note: 'Above 17x historical median' },
+    { label: 'Earnings Yield',   val: () => (4.6 + Math.random()*0.4).toFixed(2) + '%',          signal: 'neut', note: 'vs 5.3% 10Y — equity premium thin' },
+    { label: 'EPS Growth (Fwd)', val: () => '+' + (11 + Math.random()*3).toFixed(1) + '%',      signal: 'bull', note: 'AI/tech driving estimate revision' },
+    { label: '% Above SMA200',   val: () => (68 + Math.random()*10).toFixed(0) + '%',            signal: 'bull', note: 'Healthy breadth participation' },
+    { label: 'Buyback Yield',    val: () => (3.8 + Math.random()*0.3).toFixed(1) + '%',          signal: 'bull', note: 'Corporate demand floor active' },
+    { label: 'Concentration',    val: () => (34 + Math.random()*4).toFixed(0) + '% top-10',      signal: 'bear', note: 'Mega-cap concentration risk' },
+  ]},
+  NDX:  { score: 66, metrics: [
+    { label: 'Forward P/E',      val: () => (28 + Math.random()*3).toFixed(1) + 'x',            signal: 'bear', note: 'Rich vs SPX — needs AI delivery' },
+    { label: 'Rev Growth (Fwd)', val: () => '+' + (13 + Math.random()*3).toFixed(1) + '%',      signal: 'bull', note: 'Secular growth drivers intact' },
+    { label: 'Tech Weight',      val: () => (62 + Math.random()*4).toFixed(0) + '%',             signal: 'bear', note: 'Concentration — single-sector risk' },
+    { label: 'FCF Yield',        val: () => (3.1 + Math.random()*0.4).toFixed(2) + '%',          signal: 'neut', note: 'Quality floor — strong cash gen' },
+    { label: 'R&D / Revenue',    val: () => (15 + Math.random()*2).toFixed(1) + '%',             signal: 'bull', note: 'Innovation investment intensity' },
+    { label: 'Rate Sensitivity', val: () => 'High (β≈' + (1.3 + Math.random()*0.15).toFixed(2)+')', signal: 'bear', note: 'Duration risk in rising rate env.' },
+  ]},
+};
+
+// ==========================================
+// RENDER FUNDAMENTAL
+// ==========================================
+function renderFundamental() {
+  ['a','b'].forEach(side => {
+    const id = side === 'a' ? selectedA : selectedB;
+    const mkt = MARKETS[id];
+    const fd  = FUND_DATA[id];
+    const color = side === 'a' ? 'var(--green)' : 'var(--blue)';
+
+    document.getElementById('fund-title-' + side).textContent = id + ' — Fundamental';
+    document.getElementById('fund-title-' + side).style.color = color;
+    document.getElementById('fund-dot-' + side).style.background = color;
+
+    const score = fd.score + Math.round((Math.random()-0.5)*6);
+    const scoreColor = score >= 70 ? 'var(--green)' : score >= 50 ? 'var(--yellow)' : 'var(--red)';
+    document.getElementById('fund-scoreval-' + side).textContent = score + '/100';
+    document.getElementById('fund-scoreval-' + side).style.color = scoreColor;
+    document.getElementById('fund-bar-' + side).style.width = score + '%';
+    document.getElementById('fund-bar-' + side).style.background = scoreColor;
+
+    const body = document.getElementById('fund-body-' + side);
+    body.innerHTML = '';
+    fd.metrics.forEach(m => {
+      const sigClass = 'sig-' + m.signal;
+      const sigText  = m.signal === 'bull' ? 'BULLISH' : m.signal === 'bear' ? 'BEARISH' : 'NEUTRAL';
+      const valColor = m.signal === 'bull' ? 'g' : m.signal === 'bear' ? 'r' : '';
+      body.innerHTML += `
+        <div class="mcard">
+          <div class="mcard-left">
+            <div class="mcard-label">${m.label}</div>
+            <div class="mcard-note">${m.note}</div>
+          </div>
+          <div class="mcard-right">
+            <div class="mcard-val ${valColor}">${m.val()}</div>
+            <div class="mcard-signal ${sigClass}">${sigText}</div>
+          </div>
+        </div>`;
+    });
+  });
+}
+
+// ==========================================
+// RENDER TECHNICAL
+// ==========================================
+function renderTechnical() {
+  ['a','b'].forEach(side => {
+    const id     = side === 'a' ? selectedA : selectedB;
+    const prices = getSlice(id);
+    const mkt    = MARKETS[id];
+    const color  = side === 'a' ? 'var(--green)' : 'var(--blue)';
+    const cur    = prices[prices.length - 1];
+
+    const rsiArr   = calcRSI(prices);          const rsi   = rsiArr[rsiArr.length - 1];
+    const macdData = calcMACD(prices);
+    const lastMacd = macdData.macd[macdData.macd.length - 1];
+    const lastSig  = macdData.signal[macdData.signal.length - 1];
+    const lastHist = macdData.hist[macdData.hist.length - 1];
+    const bb       = calcBollinger(prices);
+    const lastPctB = bb.pctB[bb.pctB.length - 1];
+    const lastWidth= bb.width[bb.width.length - 1];
+    const atrArr   = calcATR(prices);          const atr   = atrArr[atrArr.length - 1];
+    const sma20Arr = calcSMA(prices, 20);      const sma20 = sma20Arr[sma20Arr.length - 1];
+    const sma50Arr = calcSMA(prices, Math.min(50, prices.length - 1));
+    const sma50    = sma50Arr[sma50Arr.length - 1];
+    const pivots   = findPivots(prices);
+    const trend    = detectTrend(prices);
+    const volArr   = calcVolatility(prices);   const vol   = volArr[volArr.length - 1];
+
+    // Overall signal score
+    let bullPoints = 0, bearPoints = 0;
+    if (rsi > 50) bullPoints++; else bearPoints++;
+    if (lastMacd > lastSig) bullPoints++; else bearPoints++;
+    if (lastPctB > 0.5) bullPoints++; else bearPoints++;
+    if (sma20 && cur > sma20) bullPoints++; else bearPoints++;
+    if (trend === 'BULLISH') bullPoints += 2; else if (trend === 'BEARISH') bearPoints += 2;
+
+    const overallSig = bullPoints > bearPoints + 1 ? 'BUY' : bearPoints > bullPoints + 1 ? 'SELL' : 'NEUTRAL';
+    const sigEl = document.getElementById('tech-signal-' + side);
+    sigEl.textContent = overallSig;
+    sigEl.className = 'mcard-signal ' + (overallSig === 'BUY' ? 'sig-buy' : overallSig === 'SELL' ? 'sig-sell' : 'sig-neut');
+
+    document.getElementById('tech-title-' + side).textContent = id + ' — Technical';
+
+    const macdSig = lastMacd > lastSig ? 'bull' : 'bear';
+    const rsiSig  = rsi > 70 ? 'bear' : rsi < 30 ? 'bull' : rsi > 55 ? 'bull' : 'neut';
+    const bbSig   = lastPctB > 0.8 ? 'bear' : lastPctB < 0.2 ? 'bull' : 'neut';
+    const maSig   = sma20 && cur > sma20 ? 'bull' : 'bear';
+    const volSig  = vol > 2 ? 'bear' : 'neut';
+
+    const fmtPrice = p => p ? fmt(p, mkt) : '—';
+
+    const rows = [
+      { label: 'RSI (14)',          val: rsi.toFixed(1),                                     sig: rsiSig,  note: rsi > 70 ? 'Overbought zone' : rsi < 30 ? 'Oversold zone' : 'Neutral momentum' },
+      { label: 'MACD Line',         val: lastMacd.toFixed(cur > 100 ? 1 : 4),                sig: macdSig, note: 'Signal: ' + lastSig.toFixed(cur > 100 ? 1 : 4) + ' | Hist: ' + lastHist.toFixed(cur > 100 ? 1 : 4) },
+      { label: 'BB %B',             val: (lastPctB * 100).toFixed(1) + '%',                  sig: bbSig,   note: 'Band width: ' + lastWidth.toFixed(2) + '% — ' + (lastWidth < 2 ? 'squeeze' : 'expanded') },
+      { label: 'SMA 20',            val: fmtPrice(sma20),                                    sig: maSig,   note: 'Price ' + (sma20 && cur > sma20 ? 'above' : 'below') + ' — ' + (maSig === 'bull' ? 'bullish' : 'bearish') + ' bias' },
+      { label: 'ATR (14)',          val: fmtPrice(atr),                                      sig: 'neut',  note: (atr / cur * 100).toFixed(2) + '% of price — ' + (atr/cur > 0.02 ? 'wide' : 'tight') + ' range' },
+      { label: 'Support',           val: fmtPrice(pivots.support),                           sig: 'bull',  note: 'Key demand level to hold' },
+      { label: 'Resistance',        val: fmtPrice(pivots.resistance),                        sig: 'bear',  note: 'Supply level to break' },
+      { label: 'Volatility σ',      val: vol.toFixed(3) + '%',                               sig: volSig,  note: vol > 2 ? 'Elevated — position sizing down' : 'Low — favorable risk/reward' },
+    ];
+
+    const body = document.getElementById('tech-body-' + side);
+    body.innerHTML = '';
+    rows.forEach(r => {
+      const sigClass = 'sig-' + r.sig;
+      const sigText  = r.sig === 'bull' ? '▲ BULL' : r.sig === 'bear' ? '▼ BEAR' : '● NEUT';
+      const valColor = r.sig === 'bull' ? 'g' : r.sig === 'bear' ? 'r' : '';
+      body.innerHTML += `
+        <div class="mcard">
+          <div class="mcard-left">
+            <div class="mcard-label">${r.label}</div>
+            <div class="mcard-note">${r.note}</div>
+          </div>
+          <div class="mcard-right">
+            <div class="mcard-val ${valColor}">${r.val}</div>
+            <div class="mcard-signal ${sigClass}">${sigText}</div>
+          </div>
+        </div>`;
+    });
+  });
+}
+
+// ==========================================
+// RENDER QUANTITATIVE
+// ==========================================
+function renderQuantitative() {
+  const prA  = getSlice(selectedA), prB = getSlice(selectedB);
+  const mA   = MARKETS[selectedA],  mB  = MARKETS[selectedB];
+
+  const sharpeA  = calcSharpe(prA),  sharpeB  = calcSharpe(prB);
+  const sortinoA = calcSortino(prA), sortinoB = calcSortino(prB);
+  const mddA     = calcMaxDD(prA),   mddB     = calcMaxDD(prB);
+  const varA     = calcVaR(prA),     varB     = calcVaR(prB);
+  const calmarA  = calcCalmar(prA),  calmarB  = calcCalmar(prB);
+  const beta     = calcBeta(prA, prB);
+  const alpha    = calcAlpha(prA, prB);
+  const corr     = calcCorrelation(prA, prB);
+  const annA     = annReturn(prA),   annB     = annReturn(prB);
+  const volA     = calcVolatility(prA); const lastVolA = volA[volA.length-1];
+  const volB     = calcVolatility(prB); const lastVolB = volB[volB.length-1];
+
+  function winnerBadge(aIsWinner, higherIsBetter = true) {
+    const aWins = higherIsBetter ? aIsWinner : !aIsWinner;
+    return `<div class="qcard-winner" style="background:${aWins ? 'rgba(0,232,122,0.15)' : 'rgba(77,159,255,0.15)'};color:${aWins ? 'var(--green)' : 'var(--blue)'}">
+      ${aWins ? selectedA : selectedB} WINS</div>`;
+  }
+
+  function bar(a, b, higherIsBetter = true) {
+    const aWins = higherIsBetter ? a > b : a < b;
+    const total = Math.abs(a) + Math.abs(b) || 1;
+    const pctA  = Math.abs(a) / total * 100;
+    return `<div class="qcard-bar" style="position:relative;background:var(--border2)">
+      <div class="qcard-bar-fill" style="width:${pctA.toFixed(0)}%;background:${aWins ? 'var(--green)' : 'var(--blue)'}"></div>
+    </div>`;
+  }
+
+  const cards = [
+    {
+      label: 'Sharpe Ratio',
+      a: sharpeA.toFixed(2), b: sharpeB.toFixed(2),
+      desc: 'Risk-adjusted return per unit of total volatility (annualized)',
+      winner: winnerBadge(sharpeA > sharpeB), bar: bar(sharpeA, sharpeB),
+      colorA: sharpeA > 1 ? 'var(--green)' : sharpeA > 0 ? 'var(--yellow)' : 'var(--red)',
+    },
+    {
+      label: 'Sortino Ratio',
+      a: sortinoA.toFixed(2), b: sortinoB.toFixed(2),
+      desc: 'Return per unit of downside deviation — penalizes only bad volatility',
+      winner: winnerBadge(sortinoA > sortinoB), bar: bar(sortinoA, sortinoB),
+      colorA: sortinoA > 1 ? 'var(--green)' : sortinoA > 0 ? 'var(--yellow)' : 'var(--red)',
+    },
+    {
+      label: 'Calmar Ratio',
+      a: calmarA.toFixed(2), b: calmarB.toFixed(2),
+      desc: 'Annual return divided by max drawdown — recovery efficiency',
+      winner: winnerBadge(calmarA > calmarB), bar: bar(calmarA, calmarB),
+      colorA: calmarA > 0.5 ? 'var(--green)' : calmarA > 0 ? 'var(--yellow)' : 'var(--red)',
+    },
+    {
+      label: 'Ann. Return',
+      a: (annA >= 0 ? '+' : '') + annA.toFixed(1) + '%',
+      b: (annB >= 0 ? '+' : '') + annB.toFixed(1) + '%',
+      desc: 'Annualized return estimate from current price series',
+      winner: winnerBadge(annA > annB), bar: bar(annA, annB),
+      colorA: annA > 0 ? 'var(--green)' : 'var(--red)',
+    },
+    {
+      label: 'Max Drawdown',
+      a: '-' + mddA.toFixed(2) + '%', b: '-' + mddB.toFixed(2) + '%',
+      desc: 'Largest peak-to-trough decline — tail risk measure',
+      winner: winnerBadge(mddA < mddB, false), bar: bar(mddA, mddB, false),
+      colorA: mddA < 10 ? 'var(--green)' : mddA < 20 ? 'var(--yellow)' : 'var(--red)',
+    },
+    {
+      label: 'VaR 95%',
+      a: varA.toFixed(3) + '%', b: varB.toFixed(3) + '%',
+      desc: '1-period loss threshold — exceeded only 5% of the time',
+      winner: winnerBadge(varA < varB, false), bar: bar(varA, varB, false),
+      colorA: varA < 1.5 ? 'var(--green)' : varA < 3 ? 'var(--yellow)' : 'var(--red)',
+    },
+    {
+      label: 'Beta (A→B)',
+      a: beta.toFixed(3), b: '1.000',
+      desc: selectedA + ' sensitivity per unit of ' + selectedB + ' movement',
+      winner: '', bar: '',
+      colorA: Math.abs(beta) > 1.5 ? 'var(--red)' : Math.abs(beta) > 0.8 ? 'var(--yellow)' : 'var(--green)',
+    },
+    {
+      label: 'Alpha (A vs B)',
+      a: (alpha >= 0 ? '+' : '') + alpha.toFixed(2) + '%', b: '0.00%',
+      desc: selectedA + ' excess return above what beta to ' + selectedB + ' predicts',
+      winner: winnerBadge(alpha > 0), bar: '',
+      colorA: alpha > 0 ? 'var(--green)' : 'var(--red)',
+    },
+  ];
+
+  const panel = document.getElementById('quant-panel');
+  panel.innerHTML = '';
+  cards.forEach(c => {
+    panel.innerHTML += `
+      <div class="qcard">
+        <div class="qcard-label">${c.label}</div>
+        <div class="qcard-vals">
+          <span class="qcard-a" style="color:${c.colorA}">${c.a}</span>
+          <span class="qcard-sep">/</span>
+          <span class="qcard-b">${c.b}</span>
+        </div>
+        ${c.bar}
+        <div class="qcard-desc">${c.desc}</div>
+        ${c.winner}
+      </div>`;
+  });
+}
+
+// ==========================================
+// SEARCH — custom symbol generation
+// ==========================================
+let customMarkets = [];
+
+function symbolHash(sym) {
+  return sym.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0);
+}
+
+function addCustomMarket(raw) {
+  const sym = raw.trim().toUpperCase().replace(/[^A-Z0-9.]/g, '').slice(0, 8);
+  if (!sym) return showSearchError('Enter a ticker symbol.');
+  if (MARKETS[sym] && !customMarkets.includes(sym)) {
+    // Already a built-in — just select it
+    selectedA = sym; selectMode = 'B';
+    renderSidebar(); initCharts(); updateMetrics(); updateInsightPanel();
+    document.getElementById('search-input').value = '';
+    return;
+  }
+  if (customMarkets.includes(sym)) {
+    selectedA = sym; selectMode = 'B';
+    renderSidebar(); initCharts(); updateMetrics(); updateInsightPanel();
+    document.getElementById('search-input').value = '';
+    return;
+  }
+
+  const h   = symbolHash(sym);
+  const base = 20 + (h % 4980);
+  const vol  = 0.012 + (h % 55) / 1000;
+  const trend = ((h % 7) - 3) * 0.00005;
+  const hue  = h % 360;
+  const color = `hsl(${hue},70%,60%)`;
+
+  MARKETS[sym] = { name: sym, sym: sym, cat: 'Custom', base, vol, color, trend };
+  liveData[sym] = generateHistory(sym, MAX_POINTS);
+  customMarkets.push(sym);
+
+  renderCustomSidebar();
+  selectedA = sym; selectMode = 'B';
+  renderSidebar();
+  clearFindings();
+  initCharts(); updateMetrics(); updateInsightPanel();
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-error').style.display = 'none';
+}
+
+function showSearchError(msg) {
+  const el = document.getElementById('search-error');
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 2500);
+}
+
+function renderCustomSidebar() {
+  const section = document.getElementById('custom-markets-section');
+  const list    = document.getElementById('custom-market-list');
+  if (customMarkets.length === 0) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  list.innerHTML = '';
+  customMarkets.forEach(id => {
+    const m   = MARKETS[id];
+    const btn = document.createElement('button');
+    btn.className = 'market-btn custom-market-btn';
+    btn.dataset.id = id;
+    btn.style.borderLeftColor = m.color;
+    btn.innerHTML = `<div class="market-dot" style="background:${m.color}"></div>
+      <span class="market-name">${id}</span>
+      <span class="market-badge">CUSTOM</span>`;
+    btn.addEventListener('click', () => {
+      if (selectMode === 'A') { selectedA = id; selectMode = 'B'; }
+      else { selectedB = id; selectMode = 'A'; }
+      renderSidebar(); renderCustomSidebar();
+      gpuMode = 'ACTIVE';
+      clearFindings(); initCharts(); updateMetrics(); updateInsightPanel();
+      refreshActiveAnalysisTab();
+      setTimeout(() => { gpuMode = 'SCANNING'; }, 2500);
+    });
+    if (id === selectedA) btn.classList.add('selected-a');
+    if (id === selectedB) btn.classList.add('selected-b');
+    list.appendChild(btn);
+  });
+}
+
+// Wire search button + enter key
+document.getElementById('search-btn').addEventListener('click', () => {
+  addCustomMarket(document.getElementById('search-input').value);
+});
+document.getElementById('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addCustomMarket(e.target.value);
+});
+
+// ==========================================
+// INDICATOR CALCULATIONS
+// ==========================================
+function calcStochastic(prices, period = 14, smoothK = 3, smoothD = 3) {
+  const rawK = [];
+  for (let i = period - 1; i < prices.length; i++) {
+    const sl  = prices.slice(i - period + 1, i + 1);
+    const lo  = Math.min(...sl), hi = Math.max(...sl);
+    rawK.push(hi === lo ? 50 : (prices[i] - lo) / (hi - lo) * 100);
+  }
+  const sK = calcSMAArr(rawK, smoothK);
+  const sD = calcSMAArr(sK, smoothD);
+  return { k: sK, d: sD };
+}
+
+function calcSMAArr(arr, period) {
+  return arr.map((_, i) => {
+    if (i < period - 1) return null;
+    return arr.slice(i - period + 1, i + 1).reduce((a, b) => a + b, 0) / period;
+  }).filter(v => v !== null);
+}
+
+function calcWilliamsR(prices, period = 14) {
+  const wr = [];
+  for (let i = period - 1; i < prices.length; i++) {
+    const sl  = prices.slice(i - period + 1, i + 1);
+    const hi  = Math.max(...sl), lo = Math.min(...sl);
+    wr.push(hi === lo ? -50 : (hi - prices[i]) / (hi - lo) * -100);
+  }
+  return wr;
+}
+
+function calcROC(prices, period = 10) {
+  const roc = [];
+  for (let i = period; i < prices.length; i++) {
+    roc.push((prices[i] - prices[i - period]) / prices[i - period] * 100);
+  }
+  return roc;
+}
+
+function calcADX(prices, period = 14) {
+  if (prices.length < period * 2) return { adx: [], diPlus: [], diMinus: [] };
+  const tr = [], dmp = [], dmm = [];
+  for (let i = 1; i < prices.length; i++) {
+    tr.push(Math.abs(prices[i] - prices[i - 1]));
+    const up   = prices[i] - prices[i - 1];
+    const down = prices[i - 1] - prices[i];
+    dmp.push(up > down && up > 0 ? up : 0);
+    dmm.push(down > up && down > 0 ? down : 0);
+  }
+  let atr  = tr.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  let admp = dmp.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  let admm = dmm.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  const adxArr = [], diP = [], diM = [];
+  let dxSmooth = 0, count = 0;
+  for (let i = period; i < tr.length; i++) {
+    atr  = (atr * (period - 1) + tr[i]) / period;
+    admp = (admp * (period - 1) + dmp[i]) / period;
+    admm = (admm * (period - 1) + dmm[i]) / period;
+    const dp = atr > 0 ? admp / atr * 100 : 0;
+    const dm = atr > 0 ? admm / atr * 100 : 0;
+    diP.push(dp); diM.push(dm);
+    const dx = (dp + dm) > 0 ? Math.abs(dp - dm) / (dp + dm) * 100 : 0;
+    dxSmooth = count < period ? dxSmooth + dx : (dxSmooth * (period - 1) + dx) / period;
+    count++;
+    if (count >= period) adxArr.push(dxSmooth);
+  }
+  return { adx: adxArr, diPlus: diP.slice(-adxArr.length), diMinus: diM.slice(-adxArr.length) };
+}
+
+function calcBBWidth(prices, period = 20) {
+  const bw = [];
+  for (let i = period - 1; i < prices.length; i++) {
+    const sl   = prices.slice(i - period + 1, i + 1);
+    const mean = sl.reduce((a, b) => a + b, 0) / period;
+    const std  = Math.sqrt(sl.reduce((a, b) => a + (b - mean) ** 2, 0) / period);
+    bw.push(mean > 0 ? (std * 4 / mean) * 100 : 0);
+  }
+  return bw;
+}
+
+// ==========================================
+// INDICATOR CHARTS
+// ==========================================
+const indicCharts = {};
+
+const INDIC_OPTS = {
+  responsive: true, maintainAspectRatio: false,
+  animation: { duration: 200 },
+  plugins: { legend: { display: false }, tooltip: { enabled: false } },
+  elements: { point: { radius: 0 } },
+  scales: {
+    x: { display: false },
+    y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#565668', font: { family: 'JetBrains Mono', size: 8 }, maxTicksLimit: 4 }, border: { color: '#1e1e2e' } },
+  },
+};
+
+function destroyIndicCharts() {
+  Object.values(indicCharts).forEach(c => { if (c) c.destroy(); });
+  Object.keys(indicCharts).forEach(k => delete indicCharts[k]);
+}
+
+function renderIndicators() {
+  destroyIndicCharts();
+
+  const prA   = getSlice(selectedA);
+  const prB   = getSlice(selectedB);
+  const n     = Math.min(prA.length, prB.length, 80);
+  const slA   = prA.slice(-n);
+  const slB   = prB.slice(-n);
+
+  // --- MACD ---
+  const macdA = calcMACD(slA), macdB = calcMACD(slB);
+  const macdLen = Math.min(macdA.hist.length, macdB.hist.length, 60);
+  const histA = macdA.hist.slice(-macdLen), histB = macdB.hist.slice(-macdLen);
+  const lbls  = Array.from({ length: macdLen }, (_, i) => i);
+  indicCharts.macd = new Chart(document.getElementById('indic-macd'), {
+    type: 'bar',
+    data: {
+      labels: lbls,
+      datasets: [
+        { label: selectedA, data: histA, backgroundColor: histA.map(v => v >= 0 ? 'rgba(0,232,122,0.6)' : 'rgba(255,59,92,0.6)'), borderWidth: 0 },
+        { label: selectedB, data: histB, backgroundColor: histB.map(v => v >= 0 ? 'rgba(77,159,255,0.4)' : 'rgba(255,59,92,0.3)'), borderWidth: 0 },
+      ],
+    },
+    options: INDIC_OPTS,
+  });
+  const lastHistA = histA[histA.length - 1] || 0;
+  document.getElementById('indic-val-macd').textContent =
+    selectedA + ': ' + lastHistA.toFixed(lastHistA > 10 ? 1 : 4);
+  document.getElementById('indic-val-macd').style.color = lastHistA >= 0 ? 'var(--green)' : 'var(--red)';
+
+  // --- STOCHASTIC ---
+  const stA = calcStochastic(slA), stB = calcStochastic(slB);
+  const stLen = Math.min(stA.k.length, stB.k.length, 60);
+  indicCharts.stoch = new Chart(document.getElementById('indic-stoch'), {
+    type: 'line',
+    data: {
+      labels: Array.from({ length: stLen }, (_, i) => i),
+      datasets: [
+        { data: stA.k.slice(-stLen), borderColor: '#00e87a', borderWidth: 1.5, tension: 0.3 },
+        { data: stA.d.slice(-stLen), borderColor: 'rgba(0,232,122,0.4)', borderWidth: 1, borderDash: [3,2], tension: 0.3 },
+        { data: stB.k.slice(-stLen), borderColor: '#4d9fff', borderWidth: 1.5, tension: 0.3 },
+        { data: stB.d.slice(-stLen), borderColor: 'rgba(77,159,255,0.4)', borderWidth: 1, borderDash: [3,2], tension: 0.3 },
+      ],
+    },
+    options: { ...INDIC_OPTS, scales: { ...INDIC_OPTS.scales, y: { ...INDIC_OPTS.scales.y, min: 0, max: 100, ticks: { ...INDIC_OPTS.scales.y.ticks, callback: v => v === 80 ? 'OB' : v === 20 ? 'OS' : v } } } },
+  });
+  const lastStA = stA.k[stA.k.length - 1] || 50;
+  document.getElementById('indic-val-stoch').textContent = selectedA + ': ' + lastStA.toFixed(1);
+  document.getElementById('indic-val-stoch').style.color = lastStA > 80 ? 'var(--red)' : lastStA < 20 ? 'var(--green)' : 'var(--text-dim)';
+
+  // --- WILLIAMS %R ---
+  const wrA = calcWilliamsR(slA), wrB = calcWilliamsR(slB);
+  const wrLen = Math.min(wrA.length, wrB.length, 60);
+  indicCharts.wr = new Chart(document.getElementById('indic-wr'), {
+    type: 'line',
+    data: {
+      labels: Array.from({ length: wrLen }, (_, i) => i),
+      datasets: [
+        { data: wrA.slice(-wrLen), borderColor: '#00e87a', borderWidth: 1.5, tension: 0.3, fill: false },
+        { data: wrB.slice(-wrLen), borderColor: '#4d9fff', borderWidth: 1.5, tension: 0.3, fill: false },
+      ],
+    },
+    options: { ...INDIC_OPTS, scales: { ...INDIC_OPTS.scales, y: { ...INDIC_OPTS.scales.y, min: -100, max: 0, ticks: { ...INDIC_OPTS.scales.y.ticks, callback: v => v === -80 ? 'OS' : v === -20 ? 'OB' : v } } } },
+  });
+  const lastWrA = wrA[wrA.length - 1] || -50;
+  document.getElementById('indic-val-wr').textContent = selectedA + ': ' + lastWrA.toFixed(1);
+  document.getElementById('indic-val-wr').style.color = lastWrA > -20 ? 'var(--red)' : lastWrA < -80 ? 'var(--green)' : 'var(--text-dim)';
+
+  // --- ADX ---
+  const adxA = calcADX(slA), adxB = calcADX(slB);
+  const adxLen = Math.min(adxA.adx.length, adxB.adx.length, 55);
+  indicCharts.adx = new Chart(document.getElementById('indic-adx'), {
+    type: 'line',
+    data: {
+      labels: Array.from({ length: adxLen }, (_, i) => i),
+      datasets: [
+        { label: selectedA + ' ADX', data: adxA.adx.slice(-adxLen), borderColor: '#00e87a', borderWidth: 2, tension: 0.4, fill: false },
+        { label: selectedB + ' ADX', data: adxB.adx.slice(-adxLen), borderColor: '#4d9fff', borderWidth: 2, tension: 0.4, fill: false },
+        { label: 'Threshold', data: Array(adxLen).fill(25), borderColor: 'rgba(255,204,0,0.3)', borderWidth: 1, borderDash: [4, 3], fill: false },
+      ],
+    },
+    options: { ...INDIC_OPTS, scales: { ...INDIC_OPTS.scales, y: { ...INDIC_OPTS.scales.y, min: 0, max: 60 } } },
+  });
+  const lastAdxA = adxA.adx[adxA.adx.length - 1] || 0;
+  document.getElementById('indic-val-adx').textContent = selectedA + ': ' + lastAdxA.toFixed(1);
+  document.getElementById('indic-val-adx').style.color = lastAdxA > 25 ? 'var(--green)' : 'var(--text-dim)';
+
+  // --- BOLLINGER BAND WIDTH ---
+  const bbwA = calcBBWidth(slA), bbwB = calcBBWidth(slB);
+  const bbwLen = Math.min(bbwA.length, bbwB.length, 60);
+  indicCharts.bbw = new Chart(document.getElementById('indic-bbw'), {
+    type: 'line',
+    data: {
+      labels: Array.from({ length: bbwLen }, (_, i) => i),
+      datasets: [
+        { data: bbwA.slice(-bbwLen), borderColor: '#00e87a', borderWidth: 1.5, backgroundColor: 'rgba(0,232,122,0.06)', fill: true, tension: 0.4 },
+        { data: bbwB.slice(-bbwLen), borderColor: '#4d9fff', borderWidth: 1.5, backgroundColor: 'rgba(77,159,255,0.06)', fill: true, tension: 0.4 },
+      ],
+    },
+    options: INDIC_OPTS,
+  });
+  const lastBbwA = bbwA[bbwA.length - 1] || 0;
+  document.getElementById('indic-val-bbw').textContent = selectedA + ': ' + lastBbwA.toFixed(2) + '%';
+  document.getElementById('indic-val-bbw').style.color = lastBbwA < 2 ? 'var(--yellow)' : 'var(--text-dim)';
+
+  // --- RATE OF CHANGE ---
+  const rocA = calcROC(slA), rocB = calcROC(slB);
+  const rocLen = Math.min(rocA.length, rocB.length, 60);
+  indicCharts.roc = new Chart(document.getElementById('indic-roc'), {
+    type: 'line',
+    data: {
+      labels: Array.from({ length: rocLen }, (_, i) => i),
+      datasets: [
+        { data: rocA.slice(-rocLen), borderColor: '#00e87a', borderWidth: 1.5, fill: false, tension: 0.3 },
+        { data: rocB.slice(-rocLen), borderColor: '#4d9fff', borderWidth: 1.5, fill: false, tension: 0.3 },
+        { data: Array(rocLen).fill(0), borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1, fill: false },
+      ],
+    },
+    options: { ...INDIC_OPTS, scales: { ...INDIC_OPTS.scales, y: { ...INDIC_OPTS.scales.y, ticks: { ...INDIC_OPTS.scales.y.ticks, callback: v => v.toFixed(1) + '%' } } } },
+  });
+  const lastRocA = rocA[rocA.length - 1] || 0;
+  document.getElementById('indic-val-roc').textContent = selectedA + ': ' + (lastRocA >= 0 ? '+' : '') + lastRocA.toFixed(2) + '%';
+  document.getElementById('indic-val-roc').style.color = lastRocA >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+// ==========================================
+// INIT
+// ==========================================
+renderSidebar();
+initCharts();
+updateMetrics();
+gpuMode = 'ACTIVE';
+
+// Initial burst of findings + insight panel
+setTimeout(() => {
+  analysisCache = runAnalysis();
+  for (let i = 0; i < 4; i++) pushFindings(analysisCache);
+  updateInsightPanel();
+  gpuMode = 'SCANNING';
+}, 500);
+
+setInterval(mainLoop, 500);
+</script>
+</body>
+</html>
